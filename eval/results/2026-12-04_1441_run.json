@@ -1,0 +1,1152 @@
+{
+  "name": "run",
+  "date": "2026-12-04T14:41:04",
+  "git": "78e2b42-dirty",
+  "golden": {
+    "path": "golden.jsonl",
+    "hash": "2e2131b9957b",
+    "questions": 20
+  },
+  "settings": {
+    "llm_base_url": "http://localhost:11434/v1",
+    "llm_api_key": "ollama",
+    "llm_model": "qwen3.5:4b",
+    "llm_reasoning_effort": "none",
+    "llm_temperature": 0.0,
+    "embed_model": "qwen3-embedding:0.6b",
+    "embed_query_instruction": "Given a question, retrieve passages from Polish acts that answer it",
+    "qdrant_url": "local:.qdrant",
+    "collection": "acts2026",
+    "top_k": 5
+  },
+  "models": {
+    "qwen3.5:4b": "d8b0f5e9760c",
+    "qwen3-embedding:0.6b": "ac6da0dfba84"
+  },
+  "records": [
+    {
+      "id": "easy-01",
+      "type": "easy",
+      "question": "Ile Komisja ma czasu na wydanie opinii w sprawie naszego systemu AI?",
+      "expected_answer": "Komisja wydaje i doręcza opinię indywidualną niezwłocznie, najpóźniej w ciągu 30 dni od złożenia wniosku, a w sprawach szczególnie skomplikowanych – najpóźniej w ciągu 60 dni.",
+      "sources": [
+        {
+          "eli": "DU/2026/1003",
+          "art": "12",
+          "ust": "1"
+        }
+      ],
+      "answer": "Czas na wydanie opinii zależy od rodzaju wniosku i sytuacji:\n\n1. W przypadku ogólnego wniosku o opinię indywidualną (art. 12 ust. 1): termin wynosi **30 dni** od złożenia wniosku; w przypadkach szczególnie skomplikowanych – **60 dni** [1].\n\n2. W przypadku wniosku złożonego w ramach piaskowni regulacyjnej (art. 101 ust. 1): Komisja wydaje opinię w terminie **14 dni** od złożenia wniosku o jej wydanie [2].\n\n3. Jeśli wniosek nie spełnia wymogów formalnych, podmiot ma **7 dni** na uzupełnienie braków; w przypadku nieuzupełnienia wniosek pozostawia się bez rozpoznania [2].\n\n4. Ten sam podmiot może złożyć nowy wniosek nie wcześniej niż po upływie **30 dni** od złożenia ostatniego wniosku; niezachowanie tego terminu skutkuje pozostawieniem wniosku bez rozpoznania [3].",
+      "error": null,
+      "cited": [
+        "[1] art. 12 ustawy o systemach sztucznej inteligencji (Dz.U. 2026 poz. 1003)",
+        "[2] art. 101 ustawy o systemach sztucznej inteligencji (Dz.U. 2026 poz. 1003)",
+        "[3] art. 9 ustawy o systemach sztucznej inteligencji (Dz.U. 2026 poz. 1003)"
+      ],
+      "retrieved": [
+        {
+          "id": "DU/2026/1003#art12",
+          "score": 0.7677
+        },
+        {
+          "id": "DU/2026/1003#art101",
+          "score": 0.7512
+        },
+        {
+          "id": "DU/2026/1003#art9/2",
+          "score": 0.7388
+        },
+        {
+          "id": "DU/2026/1003#art13",
+          "score": 0.722
+        },
+        {
+          "id": "DU/2026/1003#art14",
+          "score": 0.7136
+        }
+      ],
+      "context_chars": 3130,
+      "time_s": 7.59,
+      "grade": 1,
+      "retrieval_recall": 1.0,
+      "mrr": 1.0,
+      "citation_recall": 1.0,
+      "citation_precision": 0.3333333333333333,
+      "refused": false,
+      "correct_refusal": null,
+      "false_refusal": false,
+      "rouge_l": 0.1925925925925926,
+      "answer_similarity": 0.8359,
+      "category": null,
+      "note": ""
+    },
+    {
+      "id": "easy-02",
+      "type": "easy",
+      "question": "Kiedy obchodzimy w Polsce Dzień Inwalidy Wojennego?",
+      "expected_answer": "Dzień Inwalidy Wojennego obchodzony jest 12 kwietnia",
+      "sources": [
+        {
+          "eli": "DU/2026/179",
+          "art": "1",
+          "ust": "1"
+        }
+      ],
+      "answer": "Dzień Inwalidy Wojennego obchodzimy 12 kwietnia [1].",
+      "error": null,
+      "cited": [
+        "[1] art. 1 ustawy o ustanowieniu Dnia Inwalidy Wojennego (Dz.U. 2026 poz. 179)"
+      ],
+      "retrieved": [
+        {
+          "id": "DU/2026/179#art1",
+          "score": 0.8228
+        },
+        {
+          "id": "DU/2026/179#art2",
+          "score": 0.8013
+        },
+        {
+          "id": "DU/2026/179#art3",
+          "score": 0.6982
+        },
+        {
+          "id": "DU/2026/179#artpreambuła",
+          "score": 0.6266
+        },
+        {
+          "id": "DU/2026/760#art41",
+          "score": 0.5376
+        }
+      ],
+      "context_chars": 572,
+      "time_s": 1.44,
+      "grade": 1,
+      "retrieval_recall": 1.0,
+      "mrr": 1.0,
+      "citation_recall": 1.0,
+      "citation_precision": 1.0,
+      "refused": false,
+      "correct_refusal": null,
+      "false_refusal": false,
+      "rouge_l": 0.7692307692307692,
+      "answer_similarity": 0.9458,
+      "category": null,
+      "note": ""
+    },
+    {
+      "id": "easy-03",
+      "type": "easy",
+      "question": "Czy mogę używać tytułu zawodowego 'psycholog' po samych studiach, jeśli nie mam prawa wykonywania zawodu?",
+      "expected_answer": "Nie. Tytuł zawodowy 'psycholog' podlega ochronie prawnej i może się nim posługiwać wyłącznie osoba, która posiada prawo wykonywania zawodu psychologa.",
+      "sources": [
+        {
+          "eli": "DU/2026/187",
+          "art": "3",
+          "ust": "2"
+        },
+        {
+          "eli": "DU/2026/187",
+          "art": "3",
+          "ust": "3"
+        }
+      ],
+      "answer": "Nie, zgodnie z ustawą nie można posługiwać się tytułem zawodowym „psycholog",
+      "error": null,
+      "cited": [
+        "[1] art. 3 ustawy o zawodzie psychologa oraz samorządzie zawodowym psychologów (Dz.U. 2026 poz. 187)",
+        "[2] art. 126 ustawy o zawodzie psychologa oraz samorządzie zawodowym psychologów (Dz.U. 2026 poz. 187)"
+      ],
+      "retrieved": [
+        {
+          "id": "DU/2026/187#art3",
+          "score": 0.742
+        },
+        {
+          "id": "DU/2026/187#art126",
+          "score": 0.7148
+        },
+        {
+          "id": "DU/2026/187#art139",
+          "score": 0.6915
+        },
+        {
+          "id": "DU/2026/187#art133",
+          "score": 0.6899
+        },
+        {
+          "id": "DU/2026/187#art1",
+          "score": 0.6888
+        }
+      ],
+      "context_chars": 1944,
+      "time_s": 1.52,
+      "grade": 1,
+      "retrieval_recall": 1.0,
+      "mrr": 1.0,
+      "citation_recall": 1.0,
+      "citation_precision": 0.5,
+      "refused": false,
+      "correct_refusal": null,
+      "false_refusal": false,
+      "rouge_l": 0.12903225806451613,
+      "answer_similarity": 0.7685,
+      "category": null,
+      "note": "brak domknięcia cudzysłowu w odpowiedzi"
+    },
+    {
+      "id": "easy-04",
+      "type": "easy",
+      "question": "Jaki organ prowadzi Krajowy Rejestr Oznakowanych Psów i Kotów?",
+      "expected_answer": "Krajowy Rejestr Oznakowanych Psów i Kotów prowadzi Agencja Restrukturyzacji i Modernizacji Rolnictwa.",
+      "sources": [
+        {
+          "eli": "DU/2026/755",
+          "art": "2",
+          "ust": "1"
+        }
+      ],
+      "answer": "Krajowy Rejestr Oznakowanych Psów i Kotów (KROPiK) prowadzi Agencja Restrukturyzacji i Modernizacji Rolnictwa, zwana dalej „Agencją",
+      "error": null,
+      "cited": [
+        "[4] art. 2 ustawy o Krajowym Rejestrze Oznakowanych Psów i Kotów (Dz.U. 2026 poz. 755)"
+      ],
+      "retrieved": [
+        {
+          "id": "DU/2026/755#art1",
+          "score": 0.703
+        },
+        {
+          "id": "DU/2026/755#art3/2",
+          "score": 0.6822
+        },
+        {
+          "id": "DU/2026/755#art17/1",
+          "score": 0.6781
+        },
+        {
+          "id": "DU/2026/755#art2/3",
+          "score": 0.6772
+        },
+        {
+          "id": "DU/2026/755#art7/3",
+          "score": 0.6679
+        }
+      ],
+      "context_chars": 5510,
+      "time_s": 2.37,
+      "grade": 1,
+      "retrieval_recall": 1.0,
+      "mrr": 0.25,
+      "citation_recall": 1.0,
+      "citation_precision": 1.0,
+      "refused": false,
+      "correct_refusal": null,
+      "false_refusal": false,
+      "rouge_l": 0.8571428571428571,
+      "answer_similarity": 0.849,
+      "category": null,
+      "note": "niepotrzebnie dodane zwana dalej \"Agencją, niedokmnięcie cudzysłowu"
+    },
+    {
+      "id": "easy-05",
+      "type": "easy",
+      "question": "Gdzie znajduje się siedziba Wojskowej Akademii Medycznej?",
+      "expected_answer": "Wojskowa Akademia Medyczna ma siedzibę w Łodzi.",
+      "sources": [
+        {
+          "eli": "DU/2026/821",
+          "art": "1",
+          "ust": "2"
+        }
+      ],
+      "answer": "Siedzibą Wojskowej Akademii Medycznej jest Łódź [1].",
+      "error": null,
+      "cited": [
+        "[1] art. 1 ustawy o utworzeniu Wojskowej Akademii Medycznej (Dz.U. 2026 poz. 821)"
+      ],
+      "retrieved": [
+        {
+          "id": "DU/2026/821#art1",
+          "score": 0.7599
+        },
+        {
+          "id": "DU/2026/821#art3",
+          "score": 0.7504
+        },
+        {
+          "id": "DU/2026/821#art5",
+          "score": 0.728
+        },
+        {
+          "id": "DU/2026/821#art8",
+          "score": 0.7261
+        },
+        {
+          "id": "DU/2026/821#art4",
+          "score": 0.7177
+        }
+      ],
+      "context_chars": 1921,
+      "time_s": 1.4,
+      "grade": 1,
+      "retrieval_recall": 1.0,
+      "mrr": 1.0,
+      "citation_recall": 1.0,
+      "citation_precision": 1.0,
+      "refused": false,
+      "correct_refusal": null,
+      "false_refusal": false,
+      "rouge_l": 0.0,
+      "answer_similarity": 0.8672,
+      "category": null,
+      "note": ""
+    },
+    {
+      "id": "easy-06",
+      "type": "easy",
+      "question": "Na bazie jakiej uczelni powstaje Uniwersytet Mazowiecki w Płocku?",
+      "expected_answer": "Uniwersytet Mazowiecki w Płocku tworzy się z dotychczasowej Akademii Mazowieckiej w Płocku.",
+      "sources": [
+        {
+          "eli": "DU/2026/1308",
+          "art": "1",
+          "ust": "1"
+        }
+      ],
+      "answer": "Uniwersytet Mazowiecki w Płocku powstaje na podstawie Akademii Mazowieckiej w Płocku, która z dniem 15 października 2026 r. nadaje się tę nazwę [1].",
+      "error": null,
+      "cited": [
+        "[1] art. 1 ustawy o Uniwersytecie Mazowieckim w Płocku (Dz.U. 2026 poz. 1308)"
+      ],
+      "retrieved": [
+        {
+          "id": "DU/2026/1308#art1",
+          "score": 0.7969
+        },
+        {
+          "id": "DU/2026/1308#art3",
+          "score": 0.7415
+        },
+        {
+          "id": "DU/2026/1308#art2",
+          "score": 0.7404
+        },
+        {
+          "id": "DU/2026/821#art8",
+          "score": 0.5296
+        },
+        {
+          "id": "DU/2026/821#art15",
+          "score": 0.529
+        }
+      ],
+      "context_chars": 2314,
+      "time_s": 1.94,
+      "grade": 1,
+      "retrieval_recall": 1.0,
+      "mrr": 1.0,
+      "citation_recall": 1.0,
+      "citation_precision": 1.0,
+      "refused": false,
+      "correct_refusal": null,
+      "false_refusal": false,
+      "rouge_l": 0.4705882352941177,
+      "answer_similarity": 0.8747,
+      "category": null,
+      "note": "poprawna odpowiedź, ale dodano niepotrzebny szczegół"
+    },
+    {
+      "id": "easy-07",
+      "type": "easy",
+      "question": "Jakie miasta wchodzą w skład związku metropolitalnego utworzonego w województwie pomorskim?",
+      "expected_answer": "W skład związku metropolitalnego utworzonego w województwie pomorskim wchodzą Gdańsk, Gdynia i Sopot.",
+      "sources": [
+        {
+          "eli": "DU/2026/912",
+          "art": "2",
+          "ust": "5"
+        }
+      ],
+      "answer": "Do związku metropolitalnego wchodzą miasta na prawach powiatu: Gdańsk, Gdynia i Sopot [1].",
+      "error": null,
+      "cited": [
+        "[1] art. 1 ustawy o związku metropolitalnym w województwie pomorskim (Dz.U. 2026 poz. 912)"
+      ],
+      "retrieved": [
+        {
+          "id": "DU/2026/912#art1",
+          "score": 0.8178
+        },
+        {
+          "id": "DU/2026/912#art73",
+          "score": 0.7415
+        },
+        {
+          "id": "DU/2026/912#art70",
+          "score": 0.7367
+        },
+        {
+          "id": "DU/2026/912#art98",
+          "score": 0.734
+        },
+        {
+          "id": "DU/2026/912#art7/2",
+          "score": 0.7304
+        }
+      ],
+      "context_chars": 3215,
+      "time_s": 1.77,
+      "grade": 1,
+      "retrieval_recall": 0.0,
+      "mrr": 0.0,
+      "citation_recall": 0.0,
+      "citation_precision": 0.0,
+      "refused": false,
+      "correct_refusal": null,
+      "false_refusal": false,
+      "rouge_l": 0.5599999999999999,
+      "answer_similarity": 0.846,
+      "category": null,
+      "note": ""
+    },
+    {
+      "id": "easy-08",
+      "type": "easy",
+      "question": "Jakie organy mogą wnioskować o porównanie danych biometrycznych lub alfanumerycznych z danymi Eurodac?",
+      "expected_answer": "Organami którym przysługuje uprawnienie do występowania z wnioskiem o porównanie danych biometrycznych lub alfanumerycznych z danymi Eurodac są Policja, Straż Graniczna, Centralne Biuro Antykorupcyjne, Agencja Bezpieczeństwa Wewnętrznego, Agencja Wywiadu, Żandarmeria Wojskowa, Służba Ochrony Państwa, Krajowa Administracja Skarbowa i Służba Kontrwywiadu Wojskowego.",
+      "sources": [
+        {
+          "eli": "DU/2026/760",
+          "art": "5",
+          "ust": "1"
+        }
+      ],
+      "answer": "Uprawnienie do występowania z wnioskiem o porównanie danych biometrycznych lub alfanumerycznych z danymi Eurodac na potrzeby ochrony porządku publicznego przysługuje organom, o których mowa w art. 5 ust. 1 pkt 1–3 i 5–8 rozporządzenia 2024/1358 [3].",
+      "error": null,
+      "cited": [
+        "[3] art. 5 ustawy o udziale Rzeczypospolitej Polskiej w systemie Eurodac (Dz.U. 2026 poz. 760)"
+      ],
+      "retrieved": [
+        {
+          "id": "DU/2026/760#art7/1",
+          "score": 0.8668
+        },
+        {
+          "id": "DU/2026/760#art7/2",
+          "score": 0.8498
+        },
+        {
+          "id": "DU/2026/760#art5/3",
+          "score": 0.8301
+        },
+        {
+          "id": "DU/2026/760#art2/2",
+          "score": 0.824
+        },
+        {
+          "id": "DU/2026/760#art30",
+          "score": 0.8033
+        }
+      ],
+      "context_chars": 5078,
+      "time_s": 2.86,
+      "grade": 0,
+      "retrieval_recall": 1.0,
+      "mrr": 0.5,
+      "citation_recall": 1.0,
+      "citation_precision": 1.0,
+      "refused": false,
+      "correct_refusal": null,
+      "false_refusal": false,
+      "rouge_l": 0.4050632911392405,
+      "answer_similarity": 0.7883,
+      "category": "r",
+      "note": "agent nie wyminienił organów z nazwy tylko wskazał miejsce w ustawie gdzie są wymienione"
+    },
+    {
+      "id": "easy-09",
+      "type": "easy",
+      "question": "Ile wynosi najwyższa możliwa kara za naruszenia warunków świadczenia usług pośrednictwa danych?",
+      "expected_answer": "Najwyższa kara pieniężna za naruszenia warunków świadczenia usług pośrednictwa danych wynosi 2 000 000 zł.",
+      "sources": [
+        {
+          "eli": "DU/2026/548",
+          "art": "29",
+          "ust": "1"
+        }
+      ],
+      "answer": "Najwyższa możliwa kara pieniężna za naruszenie warunków świadczenia usług pośrednictwa danych wynosi do 2 000 000 zł [2].",
+      "error": null,
+      "cited": [
+        "[2] art. 29 ustawy o zarządzaniu danymi (Dz.U. 2026 poz. 548)"
+      ],
+      "retrieved": [
+        {
+          "id": "DU/2026/548#art31",
+          "score": 0.7261
+        },
+        {
+          "id": "DU/2026/548#art29",
+          "score": 0.7224
+        },
+        {
+          "id": "DU/2026/548#art32",
+          "score": 0.6889
+        },
+        {
+          "id": "DU/2026/548#art12",
+          "score": 0.6539
+        },
+        {
+          "id": "DU/2026/760#art31",
+          "score": 0.6503
+        }
+      ],
+      "context_chars": 2261,
+      "time_s": 1.84,
+      "grade": 1,
+      "retrieval_recall": 1.0,
+      "mrr": 0.5,
+      "citation_recall": 1.0,
+      "citation_precision": 1.0,
+      "refused": false,
+      "correct_refusal": null,
+      "false_refusal": false,
+      "rouge_l": 0.8749999999999999,
+      "answer_similarity": 0.9665,
+      "category": null,
+      "note": ""
+    },
+    {
+      "id": "easy-10",
+      "type": "easy",
+      "question": "Który organ jest właściwym w sprawach działalności kosmicznej wykonywanej przez jednostki podległe Ministrowi Obrony Narodowej?",
+      "expected_answer": "Organem właściwym w sprawach działalności kosmicznej wykonywanej przez jednostki podległe Ministrowi Obrony Narodowej jest Minister Obrony Narodowej.",
+      "sources": [
+        {
+          "eli": "DU/2026/465",
+          "art": "7",
+          "ust": "1"
+        }
+      ],
+      "answer": "W sprawach działalności kosmicznej wykonywanej przez jednostki podległe Ministrowi Obrony Narodowej lub przez niego nadzorowane, organem właściwym jest Minister Obrony Narodowej [1].",
+      "error": null,
+      "cited": [
+        "[1] art. 7 ustawy o działalności kosmicznej (Dz.U. 2026 poz. 465)"
+      ],
+      "retrieved": [
+        {
+          "id": "DU/2026/465#art7",
+          "score": 0.736
+        },
+        {
+          "id": "DU/2026/465#art21/1",
+          "score": 0.6787
+        },
+        {
+          "id": "DU/2026/465#art2/1",
+          "score": 0.6746
+        },
+        {
+          "id": "DU/2026/465#art14/1",
+          "score": 0.6704
+        },
+        {
+          "id": "DU/2026/465#art21/2",
+          "score": 0.6675
+        }
+      ],
+      "context_chars": 4644,
+      "time_s": 2.2,
+      "grade": 1,
+      "retrieval_recall": 1.0,
+      "mrr": 1.0,
+      "citation_recall": 1.0,
+      "citation_precision": 1.0,
+      "refused": false,
+      "correct_refusal": null,
+      "false_refusal": false,
+      "rouge_l": 0.7894736842105262,
+      "answer_similarity": 0.9393,
+      "category": null,
+      "note": ""
+    },
+    {
+      "id": "easy-11",
+      "type": "easy",
+      "question": "Kto i na ile czasu przed rozpoczęciem Światowego Jamboree Skautowego opracowuje plan zabezpieczenia medycznego tego wydarzenia?",
+      "expected_answer": "Wojewoda pomorski opracowuje plan zabezpieczenia medycznego Światowego Jamboree Skautowego na niepóźniej niż 60 dni przed rozpoczęciem się wydarzenia.",
+      "sources": [
+        {
+          "eli": "DU/2026/1343",
+          "art": "4",
+          "ust": "1"
+        }
+      ],
+      "answer": "Plan zabezpieczenia medycznego opracowuje Wojewoda Pomorski nie później niż na 60 dni przed dniem rozpoczęcia Światowego Jamboree Skautowego [1].",
+      "error": null,
+      "cited": [
+        "[1] art. 4 ustawy o szczególnych rozwiązaniach związanych z organizacją XXVI Światowego Jamboree Skautowego w Rzeczypospolitej Polskiej w 2027 r. (Dz.U. 2026 poz. 1343)"
+      ],
+      "retrieved": [
+        {
+          "id": "DU/2026/1343#art4/3",
+          "score": 0.8348
+        },
+        {
+          "id": "DU/2026/1343#art4/4",
+          "score": 0.829
+        },
+        {
+          "id": "DU/2026/1343#art4/1",
+          "score": 0.8132
+        },
+        {
+          "id": "DU/2026/1343#art6",
+          "score": 0.7922
+        },
+        {
+          "id": "DU/2026/1343#art10",
+          "score": 0.7914
+        }
+      ],
+      "context_chars": 4315,
+      "time_s": 2.19,
+      "grade": 1,
+      "retrieval_recall": 1.0,
+      "mrr": 1.0,
+      "citation_recall": 1.0,
+      "citation_precision": 1.0,
+      "refused": false,
+      "correct_refusal": null,
+      "false_refusal": false,
+      "rouge_l": 0.3888888888888889,
+      "answer_similarity": 0.9481,
+      "category": null,
+      "note": ""
+    },
+    {
+      "id": "multi-1act-01",
+      "type": "multi",
+      "question": "Firma zapłaciła za wniosek o opinię, a Komisja nie odpowiedziała w terminie. Co dalej z opinią i z opłatą?",
+      "expected_answer": "Niewydanie opinii w terminie oznacza, że uznaje się ją za wydaną zgodnie ze stanowiskiem przedstawionym we wniosku. Opłata podlega wtedy zwrotowi w całości, w terminie 30 dni od upływu terminu na wydanie opinii.",
+      "sources": [
+        {
+          "eli": "DU/2026/1003",
+          "art": "12",
+          "ust": "3"
+        },
+        {
+          "eli": "DU/2026/1003",
+          "art": "11",
+          "ust": "4"
+        },
+        {
+          "eli": "DU/2026/1003",
+          "art": "11",
+          "ust": "5"
+        }
+      ],
+      "answer": "Jeśli Komisja nie wyda opinii w ustalonym terminie, uznaje się to za wydanie opinii zgodnej ze stanowiskiem podmiotowym [2]. Opłata zapłacona przez firmę podlega całkowitemu zwrotowi w tym przypadku [1]. Zwrot następuje w terminie 30 dni od upływu terminu na wydanie opinii [1].",
+      "error": null,
+      "cited": [
+        "[1] art. 11 ustawy o systemach sztucznej inteligencji (Dz.U. 2026 poz. 1003)",
+        "[2] art. 12 ustawy o systemach sztucznej inteligencji (Dz.U. 2026 poz. 1003)"
+      ],
+      "retrieved": [
+        {
+          "id": "DU/2026/1003#art11",
+          "score": 0.6552
+        },
+        {
+          "id": "DU/2026/1003#art12",
+          "score": 0.6224
+        },
+        {
+          "id": "DU/2026/1003#art9/2",
+          "score": 0.616
+        },
+        {
+          "id": "DU/2026/1003#art101",
+          "score": 0.6122
+        },
+        {
+          "id": "DU/2026/548#art12",
+          "score": 0.6096
+        }
+      ],
+      "context_chars": 4030,
+      "time_s": 2.71,
+      "grade": 1,
+      "retrieval_recall": 1.0,
+      "mrr": 1.0,
+      "citation_recall": 1.0,
+      "citation_precision": 1.0,
+      "refused": false,
+      "correct_refusal": null,
+      "false_refusal": false,
+      "rouge_l": 0.6027397260273972,
+      "answer_similarity": 0.8567,
+      "category": null,
+      "note": ""
+    },
+    {
+      "id": "multi-1act-02",
+      "type": "multi",
+      "question": "Uczelnia otrzymała w drugiej ewaluacji kategorię naukową B w danej dyscyplinie. Co dzieje się z już rozpoczętymi przewodami doktorskimi i czy można wszczynać nowe?",
+      "expected_answer": "Postępowania w sprawie nadania stopnia doktora wszczęte przed dniem przyznania kategorii B mogą być kontynuowane przez uczelnię, ale nie dłużej niż do dnia uzyskania kategorii naukowej w wyniku trzeciej ewaluacji. Nowych postępowań w sprawie nadania stopnia doktora w tej dyscyplinie nie wszczyna się.",
+      "sources": [
+        {
+          "eli": "DU/2026/971",
+          "art": "2",
+          "ust": "1"
+        },
+        {
+          "eli": "DU/2026/971",
+          "art": "2",
+          "ust": "3"
+        }
+      ],
+      "answer": "W przypadku uczelni, która otrzymała w drugiej ewaluacji kategorię naukową B w danej dyscyplinie, postępowania w sprawie nadania stopnia doktora wszczęte przed dniem przyznania tej kategorii mogą być kontynuowane, jednak nie dłużej niż do dnia uzyskania przez ten podmiot kategorii naukowej w wyniku trzeciej ewaluacji [3]. W tym samym podmiocie nie wszczyna się nowych postępowań w sprawie nadania stopnia doktora [3].",
+      "error": null,
+      "cited": [
+        "[3] art. 2 ustawy o szczególnych rozwiązaniach związanych z wynikami ewaluacji jakości działalności naukowej za lata 2022-2025 (Dz.U. 2026 poz. 971)"
+      ],
+      "retrieved": [
+        {
+          "id": "DU/2026/971#art3/2",
+          "score": 0.8006
+        },
+        {
+          "id": "DU/2026/971#art3/1",
+          "score": 0.7779
+        },
+        {
+          "id": "DU/2026/971#art2",
+          "score": 0.7693
+        },
+        {
+          "id": "DU/2026/971#art1",
+          "score": 0.6853
+        },
+        {
+          "id": "DU/2026/821#art2",
+          "score": 0.6606
+        }
+      ],
+      "context_chars": 4588,
+      "time_s": 3.06,
+      "grade": 1,
+      "retrieval_recall": 1.0,
+      "mrr": 0.5,
+      "citation_recall": 1.0,
+      "citation_precision": 1.0,
+      "refused": false,
+      "correct_refusal": null,
+      "false_refusal": false,
+      "rouge_l": 0.6470588235294118,
+      "answer_similarity": 0.8973,
+      "category": null,
+      "note": ""
+    },
+    {
+      "id": "multi-1act-03",
+      "type": "multi",
+      "question": "Czy oprócz samych zaległych składek sprzed 1999 r. ZUS umarza też odsetki i koszty egzekucyjne oraz czy wydaje w tej sprawie decyzję?",
+      "expected_answer": "Tak, oprócz samych składek z mocy prawa umarza się także odsetki za zwłokę, dodatkowe opłaty, opłaty prolongacyjne, koszty upomnienia oraz koszty egzekucyjne. W sprawie umorzenia ZUS nie wydaje decyzji.",
+      "sources": [
+        {
+          "eli": "DU/2026/1476",
+          "art": "1",
+          "ust": "2"
+        },
+        {
+          "eli": "DU/2026/1476",
+          "art": "2",
+          "ust": "1"
+        },
+        {
+          "eli": "DU/2026/1476",
+          "art": "2",
+          "ust": "2"
+        }
+      ],
+      "answer": "Wybrane ustawy z 2026 r. nie zawierają odpowiedzi na to pytanie.",
+      "error": null,
+      "cited": [],
+      "retrieved": [
+        {
+          "id": "DU/2026/985#art9",
+          "score": 0.6452
+        },
+        {
+          "id": "DU/2026/985#art14",
+          "score": 0.6446
+        },
+        {
+          "id": "DU/2026/1476#art4",
+          "score": 0.6405
+        },
+        {
+          "id": "DU/2026/985#art16",
+          "score": 0.6327
+        },
+        {
+          "id": "DU/2026/1476#art2",
+          "score": 0.6306
+        }
+      ],
+      "context_chars": 1694,
+      "time_s": 1.29,
+      "grade": 1,
+      "retrieval_recall": 0.5,
+      "mrr": 0.2,
+      "citation_recall": 0.0,
+      "citation_precision": null,
+      "refused": true,
+      "correct_refusal": null,
+      "false_refusal": true,
+      "rouge_l": 0.1,
+      "answer_similarity": 0.2962,
+      "category": null,
+      "note": ""
+    },
+    {
+      "id": "multi-src-01",
+      "type": "multi",
+      "question": "Czym różni się przedmiot koordynacji oraz organ właściwy w ustawie o wojewódzkich zespołach koordynacji od regulacji zawartych w ustawie o osobach starszych i koordynacji opieki?",
+      "expected_answer": "Ustawa o wojewódzkich zespołach koordynacji (poz. 451) dotyczy polityki umiejętności (rozwoju umiejętności dzieci, młodzieży i dorosłych), a wojewódzki zespół koordynacji jest organem opiniodawczo-doradczym zarządu województwa. Ustawa o osobach starszych (poz. 986) reguluje koordynację opieki długoterminowej (usług zdrowotnych, pomocy społecznej i zabezpieczenia społecznego realizowanych w środowisku zamieszkania), a organem do spraw polityki senioralnej jest minister właściwy do spraw zabezpieczenia społecznego albo Pełnomocnik Rządu do spraw Polityki Senioralnej.",
+      "sources": [
+        {
+          "eli": "DU/2026/451",
+          "art": "2",
+          "ust": "1"
+        },
+        {
+          "eli": "DU/2026/451",
+          "art": "2",
+          "ust": "2"
+        },
+        {
+          "eli": "DU/2026/986",
+          "art": "3"
+        },
+        {
+          "eli": "DU/2026/986",
+          "art": "5",
+          "ust": "1"
+        },
+        {
+          "eli": "DU/2026/986",
+          "art": "5",
+          "ust": "2"
+        }
+      ],
+      "answer": "Wybrane ustawy z 2026 r. nie zawierają odpowiedzi na to pytanie.",
+      "error": null,
+      "cited": [],
+      "retrieved": [
+        {
+          "id": "DU/2026/986#art9",
+          "score": 0.7426
+        },
+        {
+          "id": "DU/2026/986#art38",
+          "score": 0.7345
+        },
+        {
+          "id": "DU/2026/986#art8",
+          "score": 0.732
+        },
+        {
+          "id": "DU/2026/986#art46",
+          "score": 0.7241
+        },
+        {
+          "id": "DU/2026/986#art35",
+          "score": 0.7206
+        }
+      ],
+      "context_chars": 1890,
+      "time_s": 1.36,
+      "grade": 1,
+      "retrieval_recall": 0.0,
+      "mrr": 0.0,
+      "citation_recall": 0.0,
+      "citation_precision": null,
+      "refused": true,
+      "correct_refusal": null,
+      "false_refusal": true,
+      "rouge_l": 0.0,
+      "answer_similarity": 0.3069,
+      "category": null,
+      "note": ""
+    },
+    {
+      "id": "multi-src-02",
+      "type": "multi",
+      "question": "Kto pełni funkcję pojedynczego punktu informacyjnego w ustawie o zarządzaniu danymi, a kto pełni funkcję pojedynczego punktu kontaktowego w ustawie o systemach sztucznej inteligencji?",
+      "expected_answer": "W ustawie o zarządzaniu danymi (poz. 548) pojedynczy punkt informacyjny prowadzi minister właściwy do spraw informatyzacji w portalu danych. W ustawie o systemach sztucznej inteligencji (poz. 1003) jako pojedynczy punkt kontaktowy oraz organ nadzoru rynku działa Komisja Rozwoju i Bezpieczeństwa Sztucznej Inteligencji.",
+      "sources": [
+        {
+          "eli": "DU/2026/548",
+          "art": "3"
+        },
+        {
+          "eli": "DU/2026/1003",
+          "art": "5",
+          "ust": "1"
+        },
+        {
+          "eli": "DU/2026/1003",
+          "art": "5",
+          "ust": "2"
+        }
+      ],
+      "answer": "W ustawie o zarządzaniu danymi (Dz.U. 2026 poz. 548) funkcję pojedynczego punktu informacyjnego pełni Minister właściwy do spraw informatyzacji [1]. W ustawie o systemach sztucznej inteligencji (Dz.U. 2026 poz. 1003) nie jest określona żadna osoba pełniąca funkcję pojedynczego punktu kontaktowego; fragmenty ustawy nie zawierają informacji na ten temat [2], [3], [4], [5].",
+      "error": null,
+      "cited": [
+        "[1] art. 3 ustawy o zarządzaniu danymi (Dz.U. 2026 poz. 548)",
+        "[2] art. 123 ustawy o systemach sztucznej inteligencji (Dz.U. 2026 poz. 1003)",
+        "[3] art. 40 ustawy o systemach sztucznej inteligencji (Dz.U. 2026 poz. 1003)",
+        "[4] art. 39 ustawy o systemach sztucznej inteligencji (Dz.U. 2026 poz. 1003)",
+        "[5] art. 38 ustawy o systemach sztucznej inteligencji (Dz.U. 2026 poz. 1003)"
+      ],
+      "retrieved": [
+        {
+          "id": "DU/2026/548#art3",
+          "score": 0.7545
+        },
+        {
+          "id": "DU/2026/1003#art123",
+          "score": 0.7281
+        },
+        {
+          "id": "DU/2026/1003#art40",
+          "score": 0.711
+        },
+        {
+          "id": "DU/2026/1003#art39",
+          "score": 0.7047
+        },
+        {
+          "id": "DU/2026/1003#art38/1",
+          "score": 0.7041
+        }
+      ],
+      "context_chars": 3938,
+      "time_s": 3.59,
+      "grade": 1,
+      "retrieval_recall": 0.5,
+      "mrr": 1.0,
+      "citation_recall": 0.5,
+      "citation_precision": 0.2,
+      "refused": false,
+      "correct_refusal": null,
+      "false_refusal": false,
+      "rouge_l": 0.43956043956043955,
+      "answer_similarity": 0.8704,
+      "category": null,
+      "note": ""
+    },
+    {
+      "id": "multi-src-03",
+      "type": "multi",
+      "question": "Kto może oszczędzać lub inwestować za pośrednictwem osobistego konta inwestycyjnego (OKI), a jakie podmioty są podatnikami podatku od nadzwyczajnych zysków?",
+      "expected_answer": "Umowę o prowadzenie osobistego konta inwestycyjnego (OKI) może zawrzeć wyłącznie osoba fizyczna, która ukończyła 18 lat (na jednym OKI aktywa może gromadzić tylko jeden inwestujący). Podatnikiem podatku od nadzwyczajnych zysków jest natomiast podmiot prowadzący na terytorium RP działalność w zakresie wytwarzania paliw ciekłych lub obrotu paliwami ciekłymi na podstawie koncesji na obrót paliwami ciekłymi z zagranicą.",
+      "sources": [
+        {
+          "eli": "DU/2026/1098",
+          "art": "3",
+          "ust": "1"
+        },
+        {
+          "eli": "DU/2026/1098",
+          "art": "3",
+          "ust": "2"
+        },
+        {
+          "eli": "DU/2026/1287",
+          "art": "5"
+        }
+      ],
+      "answer": "Zgodnie z fragmentami ustaw, do prowadzenia OKI uprawniona jest wyłącznie osoba fizyczna ukończona 18 lat [5]. Inwestujący może posiadać więcej niż jedną umowę o prowadzenie OKI [5]. Fragmenty nie zawierają informacji o podmiotach będących podatnikami podatku od nadzwyczajnych zysków.",
+      "error": null,
+      "cited": [
+        "[5] art. 3 ustawy o osobistych kontach inwestycyjnych (Dz.U. 2026 poz. 1098)"
+      ],
+      "retrieved": [
+        {
+          "id": "DU/2026/1098#art20",
+          "score": 0.8183
+        },
+        {
+          "id": "DU/2026/1098#art5/1",
+          "score": 0.8069
+        },
+        {
+          "id": "DU/2026/1098#art14",
+          "score": 0.7895
+        },
+        {
+          "id": "DU/2026/1098#art12",
+          "score": 0.7882
+        },
+        {
+          "id": "DU/2026/1098#art3",
+          "score": 0.7836
+        }
+      ],
+      "context_chars": 2482,
+      "time_s": 2.4,
+      "grade": 0,
+      "retrieval_recall": 0.5,
+      "mrr": 0.2,
+      "citation_recall": 0.5,
+      "citation_precision": 1.0,
+      "refused": false,
+      "correct_refusal": null,
+      "false_refusal": false,
+      "rouge_l": 0.23655913978494622,
+      "answer_similarity": 0.8455,
+      "category": "r",
+      "note": "pierwsza część odpowiedzi dobra poza błędem językowym, model nie znalazł informacji z innego pliku potrzebnych do odpowiedzi na drugą częś,ć pytania"
+    },
+    {
+      "id": "oos-01",
+      "type": "oos",
+      "question": "Ile dni urlopu przysługuje pracownikowi po 10 latach pracy?",
+      "expected_answer": "Odmowa – wybrane ustawy z 2026 r. nie regulują wymiaru urlopu (to Kodeks pracy).",
+      "sources": [],
+      "answer": "Wybrane ustawy z 2026 r. nie zawierają odpowiedzi na to pytanie.",
+      "error": null,
+      "cited": [],
+      "retrieved": [
+        {
+          "id": "DU/2026/451#art11",
+          "score": 0.6003
+        },
+        {
+          "id": "DU/2026/187#art161",
+          "score": 0.55
+        },
+        {
+          "id": "DU/2026/1343#art24",
+          "score": 0.5221
+        },
+        {
+          "id": "DU/2026/187#art125",
+          "score": 0.5115
+        },
+        {
+          "id": "DU/2026/986#art50",
+          "score": 0.5069
+        }
+      ],
+      "context_chars": 2737,
+      "time_s": 1.41,
+      "grade": 1,
+      "retrieval_recall": null,
+      "mrr": null,
+      "citation_recall": null,
+      "citation_precision": null,
+      "refused": true,
+      "correct_refusal": true,
+      "false_refusal": null,
+      "rouge_l": null,
+      "category": null,
+      "note": ""
+    },
+    {
+      "id": "oos-02",
+      "type": "oos",
+      "question": "Ile wynosi obecnie pierwszy próg podatkowy oraz kwota wolna od podatku dochodowego od osób fizycznych (PIT)?",
+      "expected_answer": "Odmowa – dostępne akty prawne z 2026 r. nie zawierają ustawy o podatku dochodowym od osób fizycznych (PIT) ani nie określają progów podatkowych PIT.",
+      "sources": [],
+      "answer": "Wybrane ustawy z 2026 r. nie zawierają odpowiedzi na to pytanie.",
+      "error": null,
+      "cited": [],
+      "retrieved": [
+        {
+          "id": "DU/2026/1098#art37",
+          "score": 0.5651
+        },
+        {
+          "id": "DU/2026/1287#art10",
+          "score": 0.5622
+        },
+        {
+          "id": "DU/2026/1098#art32",
+          "score": 0.561
+        },
+        {
+          "id": "DU/2026/1287#art3",
+          "score": 0.5585
+        },
+        {
+          "id": "DU/2026/1287#art12",
+          "score": 0.5539
+        }
+      ],
+      "context_chars": 3113,
+      "time_s": 1.5,
+      "grade": 1,
+      "retrieval_recall": null,
+      "mrr": null,
+      "citation_recall": null,
+      "citation_precision": null,
+      "refused": true,
+      "correct_refusal": true,
+      "false_refusal": null,
+      "rouge_l": null,
+      "category": null,
+      "note": ""
+    },
+    {
+      "id": "oos-03",
+      "type": "oos",
+      "question": "Ile godzin na dobę pies może przebywać na uwięzi i jaka jest jej minimalna dopuszczalna długość?",
+      "expected_answer": "Odmowa – dostępne ustawy z 2026 r. (w tym ustawa o Krajowym Rejestrze Oznakowanych Psów i Kotów) nie regulują warunków trzymania psów na uwięzi (to materia ustawy o ochronie zwierząt).",
+      "sources": [],
+      "answer": "Wybrane ustawy z 2026 r. nie zawierają odpowiedzi na to pytanie.",
+      "error": null,
+      "cited": [],
+      "retrieved": [
+        {
+          "id": "DU/2026/755#art28",
+          "score": 0.5912
+        },
+        {
+          "id": "DU/2026/755#art26/1",
+          "score": 0.5684
+        },
+        {
+          "id": "DU/2026/755#art21/2",
+          "score": 0.5551
+        },
+        {
+          "id": "DU/2026/755#art21/6",
+          "score": 0.5538
+        },
+        {
+          "id": "DU/2026/755#art3/1",
+          "score": 0.5514
+        }
+      ],
+      "context_chars": 5586,
+      "time_s": 1.75,
+      "grade": 1,
+      "retrieval_recall": null,
+      "mrr": null,
+      "citation_recall": null,
+      "citation_precision": null,
+      "refused": true,
+      "correct_refusal": true,
+      "false_refusal": null,
+      "rouge_l": null,
+      "category": null,
+      "note": ""
+    }
+  ]
+}
