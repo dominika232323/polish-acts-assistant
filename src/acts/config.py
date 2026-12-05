@@ -26,7 +26,11 @@ ACTS_MANIFEST = DATA_DIR / "acts.json"
 PARSED_DIR = PROJECT_ROOT / "data" / "parsed"
 
 # Test set (golden set): questions with expected answers and sources, one JSON object per line.
-GOLDEN_SET = PROJECT_ROOT / "eval" / "golden.jsonl"
+EVAL_DIR = PROJECT_ROOT / "eval"
+GOLDEN_SET = EVAL_DIR / "golden.jsonl"
+# Evaluation runs (one JSON file per run) and the report comparing them.
+RESULTS_DIR = EVAL_DIR / "results"
+REPORT = EVAL_DIR / "report.md"
 
 ENV_FILE = PROJECT_ROOT / ".env"
 
