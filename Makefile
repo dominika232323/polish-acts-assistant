@@ -1,10 +1,13 @@
-.PHONY: help setup pull check fetch parse ingest ask test coverage lint eval eval-grade
+.PHONY: help setup pull check fetch parse ingest ask test coverage lint eval eval-grade eval-report
 
 Q ?=
 ARGS ?=
+NAME ?= run
+RUN ?=
+RUNS ?=
 
 help: ## list commands
-	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  make %-10s %s\n", $$1, $$2}'
+	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  make %-12s %s\n", $$1, $$2}'
 
 setup: ## install dependencies (uv) and create .env
 	uv sync
@@ -38,8 +41,11 @@ lint: ## ruff
 	uv run ruff check src tests scripts
 	uv run ruff format --check src tests scripts
 
-eval:
-	uv run python scripts/eval_agent.py
+eval: ## run the golden set, save to eval/results/: make eval NAME=v0_dense [ARGS="--limit 5"]
+	uv run python scripts/eval.py run --name "$(NAME)" $(ARGS)
 
-eval-grade:
-	uv run python scripts/eval_agent.py --grade
+eval-grade: ## grade answers manually (latest run, or RUN=eval/results/….json)
+	uv run python scripts/eval.py grade $(RUN)
+
+eval-report: ## write eval/report.md; RUNS="a.json b.json" compares runs with the first
+	uv run python scripts/eval.py report $(RUNS)
