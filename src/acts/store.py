@@ -13,6 +13,7 @@ metadata (`eli`, `art`, `ust`, `chapter`, …) needed to cite it.
 from __future__ import annotations
 
 import atexit
+import math
 import re
 import uuid
 import zlib
@@ -68,8 +69,10 @@ def sparse_vector(text: str) -> models.SparseVector:
             counts[zlib.crc32(tok[:5].encode())] += 0.5
 
     indices = sorted(counts)
+    weights = [1.0 + math.log(counts[i]) for i in indices]
+    norm = math.sqrt(sum(w * w for w in weights)) or 1.0
 
-    return models.SparseVector(indices=indices, values=[counts[i] for i in indices])
+    return models.SparseVector(indices=indices, values=[w / norm for w in weights])
 
 
 def recreate_collection(client: QdrantClient, name: str, dim: int) -> None:

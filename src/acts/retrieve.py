@@ -28,7 +28,11 @@ def decompose_query(question: str, settings: Settings) -> list[str]:
     if question.count("?") < 2 and not any(m in question.lower() for m in _MULTI_MARKERS):
         return [question]
 
-    prompt = "Rozbij złożone pytanie prawne na 2-3 krótkie pytania do wyszukiwarki (zachowaj nazwę ustawy)."
+    prompt = (
+        "Rozbij pytanie złożone na 2-3 krótkie, niezależne podpytania, używając dokładnych słów "
+        "i nazw ustaw z pytania użytkownika. Nie wymyślaj innych ustaw ani skrótów i nie mieszaj "
+        "wątków między podpytaniami."
+    )
     messages = [{"role": "system", "content": prompt}, {"role": "user", "content": question}]
     try:
         data = json.loads(chat(messages, settings, response_format=_DECOMPOSE_SCHEMA))
