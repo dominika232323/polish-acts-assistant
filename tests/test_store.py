@@ -70,6 +70,20 @@ def test_upsert_and_search_returns_closest_with_metadata():
     assert "text" not in hits[0].metadata
 
 
+def test_hybrid_search_promotes_exact_and_inflected_terms():
+    client = get_client(":memory:")
+    recreate_collection(client, "test", dim=2)
+    chunks = [
+        chunk("1", "Art. 1. Ogólne zasady postępowania."),
+        chunk("5", "Art. 5. Podatnikami podatku od nadzwyczajnych zysków są spółki."),
+    ]
+    upsert_chunks(client, "test", chunks, [[1.0, 0.0], [0.9, 0.1]], "m")
+
+    hits = search(client, "test", [1.0, 0.0], k=2, query_text="kto jest podatnikiem zysków?")
+
+    assert hits[0].art == "5"
+
+
 def test_upserting_same_chunks_twice_does_not_duplicate():
     client = get_client(":memory:")
     recreate_collection(client, "test", dim=2)

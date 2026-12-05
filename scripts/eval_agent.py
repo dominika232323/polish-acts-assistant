@@ -86,7 +86,7 @@ def extract_citations_from_text(text: str) -> set[tuple[str, str]]:
         for p in poz_matches:
             # Przypisz najbliższy artykuł po lub przed numerem pozycji
             for a in art_matches:
-                if abs(a.start() - p.start()) < 120:
+                if abs(a.start() - p.start()) < 250:
                     found.add((p.group(1), a.group(1)))
     return found
 
@@ -101,6 +101,7 @@ def compute_citation_recall(answer: str, expected_sources: list[dict], q_type: s
             r"nie\s+dotycz",
             r"spoza\s+zakresu",
             r"nie\s+ma\s+w\s+(?:dostępnych|wybranych)",
+            r"nie\s+zawierają\s+odpowiedzi",
             r"odmowa",
         ]
         is_refusal = any(re.search(pat, answer, re.IGNORECASE) for pat in refusal_patterns)

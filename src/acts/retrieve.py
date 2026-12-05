@@ -2,15 +2,57 @@
 
 from __future__ import annotations
 
+import json
+
 from acts.config import Settings
 from acts.embeddings import embed_query
+from acts.llm import chat
 from acts.store import Hit, get_client, search
+
+_MULTI_MARKERS = (", a ", " oraz ", " i czy ", "czym różni", " od regulacji")
+_DECOMPOSE_SCHEMA = {
+    "type": "json_schema",
+    "json_schema": {
+        "name": "Subqueries",
+        "schema": {
+            "type": "object",
+            "properties": {"queries": {"type": "array", "items": {"type": "string"}}},
+            "required": ["queries"],
+        },
+    },
+}
+
+
+def decompose_query(question: str, settings: Settings) -> list[str]:
+    """Split compound legal questions into 1-3 standalone search queries via LLM."""
+    if question.count("?") < 2 and not any(m in question.lower() for m in _MULTI_MARKERS):
+        return [question]
+
+    prompt = "Rozbij złożone pytanie prawne na 2-3 krótkie pytania do wyszukiwarki (zachowaj nazwę ustawy)."
+    messages = [{"role": "system", "content": prompt}, {"role": "user", "content": question}]
+    try:
+        data = json.loads(chat(messages, settings, response_format=_DECOMPOSE_SCHEMA))
+        queries = [q.strip() for q in data.get("queries", []) if isinstance(q, str) and q.strip()]
+        return queries[:3] or [question]
+    except Exception:
+        return [question]
 
 
 def retrieve(question: str, settings: Settings, k: int | None = None) -> list[Hit]:
-    """Top-k chunks most similar to the question (`k` defaults to `TOP_K`)."""
-    vector = embed_query(question, settings)
-    hits = search(get_client(settings.qdrant_url), settings.collection, vector, k or settings.top_k)
+    """Top-k chunks for the question (with query decomposition and round-robin merge)."""
+    limit = k or settings.top_k
+    client = get_client(settings.qdrant_url)
+    subqueries = decompose_query(question, settings)
+    per_q = limit if len(subqueries) == 1 else max(3, limit)
+    batches = [
+        search(client, settings.collection, embed_query(q, settings), per_q, q) for q in subqueries
+    ]
+    by_id: dict[str, Hit] = {}
+    for rank in range(per_q):
+        for batch in batches:
+            if rank < len(batch):
+                by_id.setdefault(batch[rank].metadata["id"], batch[rank])
+    hits = list(by_id.values())[:limit]
     check_embed_model(hits, settings)
 
     return hits
