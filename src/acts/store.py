@@ -13,7 +13,11 @@ metadata (`eli`, `art`, `ust`, `chapter`, …) needed to cite it.
 from __future__ import annotations
 
 import atexit
+import math
+import re
 import uuid
+import zlib
+from collections import Counter
 from dataclasses import dataclass
 
 from qdrant_client import QdrantClient, models
@@ -53,6 +57,24 @@ def point_id(chunk: Chunk) -> str:
     return str(uuid.uuid5(uuid.NAMESPACE_URL, chunk.id))
 
 
+def sparse_vector(text: str) -> models.SparseVector:
+    """Term-frequency sparse vector with Polish prefix stems for Qdrant IDF."""
+    counts: Counter[int] = Counter()
+
+    for tok in re.findall(r"[0-9a-ząćęłńóśźż]+", text.lower()):
+        if len(tok) < 2 and not tok.isdigit():
+            continue
+        counts[zlib.crc32(tok.encode())] += 1.0
+        if len(tok) >= 6:
+            counts[zlib.crc32(tok[:5].encode())] += 0.5
+
+    indices = sorted(counts)
+    weights = [1.0 + math.log(counts[i]) for i in indices]
+    norm = math.sqrt(sum(w * w for w in weights)) or 1.0
+
+    return models.SparseVector(indices=indices, values=[w / norm for w in weights])
+
+
 def recreate_collection(client: QdrantClient, name: str, dim: int) -> None:
     """Drop the collection (if any) and create an empty one for `dim`-dimensional vectors."""
     if client.collection_exists(name):
@@ -60,7 +82,8 @@ def recreate_collection(client: QdrantClient, name: str, dim: int) -> None:
 
     client.create_collection(
         collection_name=name,
-        vectors_config=models.VectorParams(size=dim, distance=models.Distance.COSINE),
+        vectors_config={"dense": models.VectorParams(size=dim, distance=models.Distance.COSINE)},
+        sparse_vectors_config={"sparse": models.SparseVectorParams(modifier=models.Modifier.IDF)},
     )
 
 
@@ -75,7 +98,7 @@ def upsert_chunks(
     points = [
         models.PointStruct(
             id=point_id(chunk),
-            vector=vector,
+            vector={"dense": vector, "sparse": sparse_vector(chunk.embedding_text())},
             payload={"text": chunk.text, "embed_model": embed_model, **chunk.metadata()},
         )
         for chunk, vector in zip(chunks, vectors, strict=True)
@@ -102,14 +125,29 @@ class Hit:
         return self.metadata["art"]
 
 
-def search(client: QdrantClient, collection: str, vector: list[float], k: int) -> list[Hit]:
-    """Top-k chunks closest to `vector` (dense search)."""
+def search(
+    client: QdrantClient, collection: str, vector: list[float], k: int, query_text: str = ""
+) -> list[Hit]:
+    """Top-k chunks closest to `vector` (hybrid dense+sparse RRF when `query_text` is given)."""
     if not client.collection_exists(collection):
         raise RuntimeError(f"Collection {collection!r} does not exist – run `make ingest` first.")
 
-    response = client.query_points(
-        collection_name=collection, query=vector, limit=k, with_payload=True
-    )
+    if query_text.strip():
+        prefetch_k = max(k * 4, 20)
+        response = client.query_points(
+            collection_name=collection,
+            prefetch=[
+                models.Prefetch(query=vector, using="dense", limit=prefetch_k),
+                models.Prefetch(query=sparse_vector(query_text), using="sparse", limit=prefetch_k),
+            ],
+            query=models.FusionQuery(fusion=models.Fusion.RRF),
+            limit=k,
+            with_payload=True,
+        )
+    else:
+        response = client.query_points(
+            collection_name=collection, query=vector, using="dense", limit=k, with_payload=True
+        )
     hits = []
 
     for point in response.points:

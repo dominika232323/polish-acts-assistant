@@ -229,6 +229,26 @@ def test_check_embed_model_ignores_empty_results():
     check_embed_model([], settings())
 
 
+def test_retrieve_decomposes_compound_question_and_merges_round_robin(index, monkeypatch):
+    monkeypatch.setattr(
+        retrieve_module, "chat", lambda msgs, s, response_format=None: '{"queries": ["q1", "q2"]}'
+    )
+    monkeypatch.setattr(
+        retrieve_module, "embed_query", lambda q, s: [1.0, 0.0] if q == "q1" else [0.0, 1.0]
+    )
+
+    hits = retrieve("Kto prowadzi OKI, a kto płaci podatek?", settings(), k=2)
+
+    assert [h.art for h in hits] == ["11", "1"]
+
+
+def test_retrieve_decomposition_falls_back_on_invalid_json(index, monkeypatch):
+    index([1.0, 0.1])
+    monkeypatch.setattr(retrieve_module, "chat", lambda msgs, s, response_format=None: "bad json")
+
+    assert len(retrieve("Kto A, a kto B?", settings(), k=2)) == 2
+
+
 def test_answer_runs_retrieval_and_generation(index, fake_chat):
     index([0.0, 1.0])
     calls = fake_chat(reply("12 kwietnia [1].", [1]))

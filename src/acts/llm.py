@@ -6,6 +6,7 @@ custom `base_url` – switching to another provider is only a change in `.env`.
 
 from __future__ import annotations
 
+from functools import lru_cache
 from typing import Any
 
 from openai import OpenAI
@@ -13,6 +14,7 @@ from openai import OpenAI
 from acts.config import Settings
 
 
+@lru_cache(maxsize=4)
 def llm_client(settings: Settings) -> OpenAI:
     """Client for chat completions.
 
@@ -21,6 +23,7 @@ def llm_client(settings: Settings) -> OpenAI:
     return OpenAI(base_url=settings.llm_base_url, api_key=settings.llm_api_key, max_retries=0)
 
 
+@lru_cache(maxsize=4)
 def embed_client(settings: Settings) -> OpenAI:
     """Client for embeddings (same server as the LLM)."""
     return OpenAI(base_url=settings.llm_base_url, api_key=settings.llm_api_key, max_retries=1)
