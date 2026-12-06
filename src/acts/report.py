@@ -270,9 +270,8 @@ def _grade(record: dict) -> str:
 
     category = CATEGORIES.get(record.get("category"), ("",))[0]
     text = "✓ poprawna" if record["grade"] else f"✗ błędna {f'({category})' if category else ''}"
-    text = text.strip()
 
-    return text + (" (skopiowana)" if record.get("graded_in") else "")
+    return text.strip()
 
 
 def _details(record: dict) -> list[str]:
