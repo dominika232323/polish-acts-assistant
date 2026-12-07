@@ -1,10 +1,13 @@
 """Markdown report of evaluation runs (`eval/report.md`), in Polish like the test set.
 
 With one run: its metrics and every answer. With several: the first run is the baseline, the
-report compares every other run with it and lists the questions whose result changed.
+report compares every other run with it, lists the questions whose result changed and every
+answer of each run. A table of contents links the sections.
 """
 
 from __future__ import annotations
+
+import re
 
 from acts.evaluate import error_counts, summarize, summarize_by_type
 
@@ -84,6 +87,8 @@ TYPE_METRICS = [
     "answer_similarity",
     "time_mean",
 ]
+# Which value is better: +1 = higher, -1 = lower, 0 = neither (context is a budget, not quality).
+BETTER = {"false_refusal": -1, "time_mean": -1, "time_median": -1, "context_chars": 0}
 # Error category: (short name used next to a grade, description used in the error table).
 CATEGORIES = {
     "r": ("błąd wyszukiwania", "wyszukiwanie – właściwego artykułu nie pobrano"),
@@ -212,6 +217,7 @@ def _metrics_table(
         base = summaries[0][key]
         cells = [fmt(summaries[0][key], kind)]
         cells += [fmt(s[key], kind) + fmt_delta(s[key], base, kind) for s in summaries[1:]]
+        best = _best([s[key] for s in summaries], kind, BETTER.get(key, 1))
 
         if key == "accuracy":
             cells = [
@@ -219,9 +225,23 @@ def _metrics_table(
                 for c, s in zip(cells, summaries, strict=True)
             ]
 
+        cells = [f"**{c}** ✓" if i in best else c for i, c in enumerate(cells)]
         rows.append([label, *cells] if keys else [label, description, *cells])
 
     return _table(["metryka", *names] if keys else ["metryka", "opis", *names], rows)
+
+
+def _best(values: list[float | None], kind: str, better: int) -> set[int]:
+    """Indexes of the best value(s) in a row; empty when all shown values are equal."""
+    digits = {"%": 3, "s": 2, "n": 0}.get(kind, 3)
+    shown = {i: round(v, digits) for i, v in enumerate(values) if v is not None}
+
+    if not better or len(set(shown.values())) < 2:
+        return set()
+
+    top = max(shown.values()) if better > 0 else min(shown.values())
+
+    return {i for i, v in shown.items() if v == top}
 
 
 def changed(base: dict, other: dict) -> list[tuple[dict, dict]]:
@@ -330,13 +350,7 @@ def _overview(run: dict) -> list[str]:
         "notatka",
     ]
 
-    return [
-        f"> **Ocena ręczna:** `make eval-grade` ocenia odpowiedzi przebiegu **{run['name']}** "
-        "interaktywnie (`1` = poprawna / poprawna odmowa, `0` = błędna, wtedy także kategoria "
-        "błędu i notatka); potem `make eval-report` odświeża ten raport.",
-        "",
-        *_table(header, rows),
-    ]
+    return _table(header, rows)
 
 
 def render(runs: list[dict]) -> str:
@@ -353,6 +367,14 @@ def render(runs: list[dict]) -> str:
         md += [f"W nawiasach: różnica względem **{runs[0]['name']}**.", ""]
 
     md += [*_metrics_table(summaries, names), ""]
+
+    if len(runs) > 1:
+        md += [
+            "**Pogrubienie i ✓** – lepsza wartość w wierszu (wyższa; dla fałszywych odmów i czasu "
+            "– niższa). Długość kontekstu nie jest oceniana.",
+            "",
+        ]
+
     md += [
         "Recall i MRR liczone na poziomie artykułu (`eli` + `art`) wśród pobranych fragmentów; "
         "citation recall / precision – wśród cytowanych. Podobieństwo i ROUGE-L tylko dla pytań "
@@ -373,11 +395,17 @@ def render(runs: list[dict]) -> str:
         md += [*_metrics_table(subset, names, TYPE_METRICS), ""]
 
     md += [
-        f"## 4. Tabela przeglądowa wyników i miejsce na ocenę ręczną – {runs[-1]['name']}",
+        "## 4. Tabela przeglądowa wyników i miejsce na ocenę ręczną",
         "",
-        *_overview(runs[-1]),
+        "> **Ocena ręczna:** `make eval-grade` ocenia interaktywnie odpowiedzi ostatniego "
+        "przebiegu, a `make eval-grade RUN=eval/results/….json` – wskazanego (`1` = poprawna / "
+        "poprawna odmowa, `0` = błędna, wtedy także kategoria błędu i notatka); potem "
+        "`make eval-report` odświeża ten raport.",
         "",
     ]
+
+    for run in runs:
+        md += [f"### {run['name']}", "", *_overview(run), ""]
 
     md += ["## 5. Analiza błędów (ocena ręczna)", ""]
     counts = [error_counts(run["records"]) for run in runs]
@@ -411,9 +439,26 @@ def render(runs: list[dict]) -> str:
                     "",
                 ]
 
-    md += [f"## {7 if len(runs) > 1 else 6}. Odpowiedzi – {runs[-1]['name']}", ""]
+    first = 7 if len(runs) > 1 else 6
 
-    for record in runs[-1]["records"]:
-        md += _details(record)
+    for n, run in enumerate(runs, start=first):
+        md += [f"## {n}. Odpowiedzi – {run['name']}", ""]
+
+        for record in run["records"]:
+            md += _details(record)
+
+    md[2:2] = _contents(md)
 
     return "\n".join(md).rstrip() + "\n"
+
+
+def _anchor(heading: str) -> str:
+    """GitHub-style anchor of a heading: lower case, no punctuation, spaces → hyphens."""
+    return re.sub(r"[^\w\- ]", "", heading.strip().lower()).replace(" ", "-")
+
+
+def _contents(md: list[str]) -> list[str]:
+    """Table of contents with links to the `##` sections."""
+    titles = [line[3:] for line in md if line.startswith("## ")]
+
+    return ["## Spis treści", "", *(f"- [{t}](#{_anchor(t)})" for t in titles), ""]

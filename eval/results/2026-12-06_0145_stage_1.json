@@ -1027,7 +1027,7 @@
       "rouge_l": 0.23655913978494622,
       "answer_similarity": 0.8455,
       "category": "r",
-      "note": "pierwsza część odpowiedzi dobra poza błędem językowym, model nie znalazł informacji z innego pliku potrzebnych do odpowiedzi na drugą częś,ć pytania",
+      "note": "pierwsza część odpowiedzi dobra poza błędem językowym, model nie znalazł informacji z innego pliku potrzebnych do odpowiedzi na drugą część pytania",
       "graded_in": "run"
     },
     {

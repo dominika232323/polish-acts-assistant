@@ -31,7 +31,7 @@ from acts.evaluate import (
     summarize_by_type,
 )
 from acts.generate import Answer, GenerationError, RagResult
-from acts.report import changed, fmt, fmt_delta, render
+from acts.report import _best, changed, fmt, fmt_delta, render
 from acts.store import Hit
 
 ACT = {"act_title": "o systemach sztucznej inteligencji", "address": "Dz.U. 2026 poz. 1003"}
@@ -379,11 +379,16 @@ def test_report_of_one_run():
     assert "| Embedding cosine similarity |" in md
     assert "### `oos` (1 pytań)" in md
     assert "| odpowiedź zamiast odmowy (pytanie spoza zakresu) | 1 |" in md
-    assert "## 4. Tabela przeglądowa wyników i miejsce na ocenę ręczną – v0" in md
+    assert "## 4. Tabela przeglądowa wyników i miejsce na ocenę ręczną" in md
+    assert "### v0\n" in md
+    assert "✓**" not in md and "Pogrubienie" not in md
     assert "| `a` | easy | 1.000 |" in md and "| **1** |  | dobra |" in md
     assert "| **0** | odpowiedź poza zakresem |" in md
     assert "Zmienione pytania" not in md
     assert "## 6. Odpowiedzi – v0" in md
+    assert "## Spis treści" in md
+    assert "- [1. Przebiegi](#1-przebiegi)" in md
+    assert "- [6. Odpowiedzi – v0](#6-odpowiedzi--v0)" in md
     assert "### `a` (easy) – Recall: `1.000` | Emb. Sim: `–` | Czas: " in md
     assert "ocena: ✗ błędna (odpowiedź poza zakresem)" in md
     assert "ocena: ✓ poprawna" in md
@@ -403,11 +408,17 @@ def test_report_compares_runs_and_lists_changed_questions():
     md = render([v0, v1])
 
     assert "W nawiasach: różnica względem **v0**." in md
-    assert "50.0% (2/2) | 100.0% (+50.0 p.p.) (2/2)" in md
+    assert "50.0% (2/2) | **100.0% (+50.0 p.p.) (2/2)** ✓" in md
+    assert "**Pogrubienie i ✓**" in md
+    assert "| **1.00 s** ✓ | **1.00 s (+0.00)** ✓ |" not in md
+    assert md.count("### v0\n") == 1 and md.count("### v1\n") == 1
     assert "`retrieval`: v0=None, v1=hybrid" in md
     assert "### v0 → v1 (1 pytań)" in md
     assert "#### `a` (easy) – lepiej" in md
-    assert "## 7. Odpowiedzi – v1" in md
+    assert "## 7. Odpowiedzi – v0" in md
+    assert "## 8. Odpowiedzi – v1" in md
+    assert "- [6. Zmienione pytania](#6-zmienione-pytania)" in md
+    assert "- [8. Odpowiedzi – v1](#8-odpowiedzi--v1)" in md
     assert "Uwaga" not in md
 
 
@@ -426,3 +437,12 @@ def test_changed_direction_without_grades():
 
     assert [after["id"] for _, after in changed(v0, v1)] == ["a"]
     assert "– gorzej" in render([v0, v1])
+
+
+def test_best_value_in_a_row():
+    assert _best([0.5, 0.7, 0.7], "%", 1) == {1, 2}
+    assert _best([3.2, 2.1], "s", -1) == {1}  # lower time is better
+    assert _best([0.5, 0.5], "%", 1) == set()  # all equal: nothing marked
+    assert _best([0.7004, 0.7001], "f", 1) == set()  # equal as shown
+    assert _best([1000, 2000], "n", 0) == set()  # context: not judged
+    assert _best([None, 0.3], "f", 1) == set()
