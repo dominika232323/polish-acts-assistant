@@ -102,7 +102,7 @@ Recall i MRR liczone na poziomie artykułu (`eli` + `art`) wśród pobranych fra
 | `multi-1act-03` | multi | 0.500 | 0.000 | 0.296 | 0.100 | 1.3 s | odmowa | **1** |  |  |
 | `multi-src-01` | multi | 0.000 | 0.000 | 0.307 | 0.000 | 1.4 s | odmowa | **1** |  |  |
 | `multi-src-02` | multi | 0.500 | 0.500 | 0.870 | 0.440 | 3.5 s | – | **1** |  |  |
-| `multi-src-03` | multi | 0.500 | 0.500 | 0.846 | 0.237 | 2.4 s | – | **0** | błąd wyszukiwania | pierwsza część odpowiedzi dobra poza błędem językowym, model nie znalazł informacji z innego pliku potrzebnych do odpowiedzi na drugą częś,ć pytania |
+| `multi-src-03` | multi | 0.500 | 0.500 | 0.846 | 0.237 | 2.4 s | – | **0** | błąd wyszukiwania | pierwsza część odpowiedzi dobra poza błędem językowym, model nie znalazł informacji z innego pliku potrzebnych do odpowiedzi na drugą część pytania |
 | `oos-01` | oos | – | – | – | – | 1.4 s | odmowa | **1** |  |  |
 | `oos-02` | oos | – | – | – | – | 1.5 s | odmowa | **1** |  |  |
 | `oos-03` | oos | – | – | – | – | 1.7 s | odmowa | **1** |  |  |
@@ -1048,7 +1048,7 @@ Recall i MRR liczone na poziomie artykułu (`eli` + `art`) wśród pobranych fra
 - **Oczekiwana odpowiedź:** Umowę o prowadzenie osobistego konta inwestycyjnego (OKI) może zawrzeć wyłącznie osoba fizyczna, która ukończyła 18 lat (na jednym OKI aktywa może gromadzić tylko jeden inwestujący). Podatnikiem podatku od nadzwyczajnych zysków jest natomiast podmiot prowadzący na terytorium RP działalność w zakresie wytwarzania paliw ciekłych lub obrotu paliwami ciekłymi na podstawie koncesji na obrót paliwami ciekłymi z zagranicą.
 - **Pobrane:** DU/2026/1098#art20, DU/2026/1098#art5/1, DU/2026/1098#art14, DU/2026/1098#art12, DU/2026/1098#art3
 - **Cytowane:** [5] art. 3 ustawy o osobistych kontach inwestycyjnych (Dz.U. 2026 poz. 1098)
-- **Notatka:** pierwsza część odpowiedzi dobra poza błędem językowym, model nie znalazł informacji z innego pliku potrzebnych do odpowiedzi na drugą częś,ć pytania
+- **Notatka:** pierwsza część odpowiedzi dobra poza błędem językowym, model nie znalazł informacji z innego pliku potrzebnych do odpowiedzi na drugą część pytania
 
 > Zgodnie z fragmentami ustaw, do prowadzenia OKI uprawniona jest wyłącznie osoba fizyczna ukończona 18 lat [5]. Inwestujący może posiadać więcej niż jedną umowę o prowadzenie OKI [5]. Fragmenty nie zawierają informacji o podmiotach będących podatnikami podatku od nadzwyczajnych zysków.
 
