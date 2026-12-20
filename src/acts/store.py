@@ -125,20 +125,48 @@ class Hit:
         return self.metadata["art"]
 
 
+def _to_hits(points) -> list[Hit]:
+    hits = []
+
+    for point in points:
+        payload = dict(point.payload or {})
+        hits.append(Hit(text=payload.pop("text", ""), score=getattr(point, "score", 0.0), metadata=payload))
+
+    return hits
+
+
 def search(
-    client: QdrantClient, collection: str, vector: list[float], k: int, query_text: str = ""
+    client: QdrantClient,
+    collection: str,
+    vector: list[float],
+    k: int,
+    query_text: str = "",
+    eli: str | None = None,
 ) -> list[Hit]:
     """Top-k chunks closest to `vector` (hybrid dense+sparse RRF when `query_text` is given)."""
     if not client.collection_exists(collection):
         raise RuntimeError(f"Collection {collection!r} does not exist – run `make ingest` first.")
+
+    query_filter = (
+        models.Filter(
+            must=[models.FieldCondition(key="eli", match=models.MatchValue(value=eli))]
+        )
+        if eli
+        else None
+    )
 
     if query_text.strip():
         prefetch_k = max(k * 4, 20)
         response = client.query_points(
             collection_name=collection,
             prefetch=[
-                models.Prefetch(query=vector, using="dense", limit=prefetch_k),
-                models.Prefetch(query=sparse_vector(query_text), using="sparse", limit=prefetch_k),
+                models.Prefetch(query=vector, using="dense", limit=prefetch_k, filter=query_filter),
+                models.Prefetch(
+                    query=sparse_vector(query_text),
+                    using="sparse",
+                    limit=prefetch_k,
+                    filter=query_filter,
+                ),
             ],
             query=models.FusionQuery(fusion=models.Fusion.RRF),
             limit=k,
@@ -146,15 +174,35 @@ def search(
         )
     else:
         response = client.query_points(
-            collection_name=collection, query=vector, using="dense", limit=k, with_payload=True
+            collection_name=collection,
+            query=vector,
+            using="dense",
+            query_filter=query_filter,
+            limit=k,
+            with_payload=True,
         )
-    hits = []
 
-    for point in response.points:
-        payload = dict(point.payload or {})
-        hits.append(Hit(text=payload.pop("text", ""), score=point.score, metadata=payload))
+    return _to_hits(response.points)
 
-    return hits
+
+def fetch_article(client: QdrantClient, collection: str, eli: str, art: str) -> list[Hit]:
+    """Fetch all chunks matching exact `eli` and `art` metadata."""
+    if not client.collection_exists(collection):
+        return []
+
+    points, _ = client.scroll(
+        collection_name=collection,
+        scroll_filter=models.Filter(
+            must=[
+                models.FieldCondition(key="eli", match=models.MatchValue(value=eli)),
+                models.FieldCondition(key="art", match=models.MatchValue(value=art)),
+            ]
+        ),
+        limit=10,
+        with_payload=True,
+    )
+
+    return _to_hits(points)
 
 
 def count(client: QdrantClient, collection: str) -> int:

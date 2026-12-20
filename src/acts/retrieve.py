@@ -7,7 +7,7 @@ import json
 from acts.config import Settings
 from acts.embeddings import embed_query
 from acts.llm import chat
-from acts.store import Hit, get_client, search
+from acts.store import Hit, fetch_article, get_client, search
 
 _MULTI_MARKERS = (", a ", " oraz ", " i czy ", "czym różni", " od regulacji")
 _DECOMPOSE_SCHEMA = {
@@ -60,6 +60,28 @@ def retrieve(question: str, settings: Settings, k: int | None = None) -> list[Hi
     check_embed_model(hits, settings)
 
     return hits
+
+
+def search_more(
+    query: str, settings: Settings, k: int | None = None, eli: str | None = None
+) -> list[Hit]:
+    """Additional hybrid search; falls back to unfiltered search if `eli` yields no hits."""
+    limit = k or settings.top_k
+    client = get_client(settings.qdrant_url)
+    vector = embed_query(query, settings)
+    hits = search(client, settings.collection, vector, limit, query, eli=eli)
+
+    if eli and not hits:
+        hits = search(client, settings.collection, vector, limit, query)
+
+    return hits
+
+
+def fetch_article_hits(eli: str, art: str, settings: Settings) -> list[Hit]:
+    """Fetch exact article chunks by `eli` and `art` metadata."""
+    client = get_client(settings.qdrant_url)
+
+    return fetch_article(client, settings.collection, eli.strip(), art.strip())
 
 
 def check_embed_model(hits: list[Hit], settings: Settings) -> None:

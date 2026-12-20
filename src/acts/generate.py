@@ -18,7 +18,7 @@ from dataclasses import dataclass
 
 from acts.config import Settings
 from acts.llm import chat
-from acts.retrieve import retrieve
+from acts.retrieve import fetch_article_hits, retrieve, search_more
 from acts.store import Hit
 
 REFUSAL = "Wybrane ustawy z 2026 r. nie zawierają odpowiedzi na to pytanie."
@@ -26,12 +26,17 @@ REFUSAL = "Wybrane ustawy z 2026 r. nie zawierają odpowiedzi na to pytanie."
 SYSTEM_PROMPT = f"""Odpowiadasz na pytania o polskie ustawy WYŁĄCZNIE na podstawie podanych \
 fragmentów ustaw.
 Zasady:
-- Odpowiadaj po polsku, zwięźle i konkretnie; terminy, kwoty i warunki podawaj dokładnie tak, \
-jak w przepisach.
+- Odpowiadaj naturalną, poprawną gramatycznie polszczyzną
 - Odpowiadaj tylko na zadane pytanie; pomiń fragmenty, które go nie dotyczą.
-- Po każdym zdaniu wstaw numer fragmentu, na którym się opiera, np. „… w ciągu 30 dni [2].”
+- Jeśli pytanie składa się z kilku części, odpowiedz na każdą z nich osobnym zdaniem.
+- Nie używaj cudzysłowów typograficznych; jeśli musisz coś wyodrębnić, użyj zwykłych cudzysłowów "".
+- Po każdym zdaniu wstaw numer fragmentu, na którym się opiera, np. "... w ciągu 30 dni [2]."
 - W polu citations podaj numery wszystkich fragmentów użytych w odpowiedzi.
-- Jeśli fragmenty nie zawierają odpowiedzi na pytanie, napisz dokładnie: „{REFUSAL}” \
+- Jeśli brakuje potrzebnego przepisu lub fragment odsyła do innego artykułu z tej samej ustawy, \
+możesz jednorazowo poprosić o narzędzie: tool="search_more" z krótkim zapytaniem w arg, \
+albo tool="fetch_article" z identyfikatorem "ELI#art" w arg (np. "DU/2026/465#57"). \
+W pozostałych przypadkach zostaw tool=null.
+- Jeśli fragmenty nie zawierają odpowiedzi na pytanie, napisz dokładnie: "{REFUSAL}" \
 i zostaw pustą listę citations. Nie korzystaj z wiedzy spoza fragmentów i nie zgaduj.
 """
 
@@ -39,10 +44,17 @@ i zostaw pustą listę citations. Nie korzystaj z wiedzy spoza fragmentów i nie
 ANSWER_SCHEMA = {
     "type": "object",
     "properties": {
+        "basis": {"type": "string"},
+        "verdict": {
+            "type": ["string", "null"],
+            "enum": ["yes", "no", "conditional", "insufficient_data", None]
+        }, 
         "answer": {"type": "string"},
         "citations": {"type": "array", "items": {"type": "integer"}},
+        "tool": {"type": ["string", "null"], "enum": ["search_more", "fetch_article", None]},
+        "arg": {"type": "string"},
     },
-    "required": ["answer", "citations"],
+    "required": ["basis", "answer", "citations"],
 }
 RESPONSE_FORMAT = {
     "type": "json_schema",
@@ -60,6 +72,8 @@ class GenerationError(RuntimeError):
 class Answer:
     text: str
     citations: list[int]
+    tool: str | None = None
+    arg: str = ""
 
 
 def cite(metadata: dict) -> str:
@@ -88,7 +102,8 @@ def format_context(hits: list[Hit]) -> str:
         if chapter := hit.metadata.get("chapter"):
             header += f", {chapter}"
 
-        fragments.append(f"{header}\n{hit.text}")
+        text = hit.text.replace("„", '"').replace("”", '"')
+        fragments.append(f"{header}\n{text}")
 
     return "\n\n".join(fragments)
 
@@ -113,8 +128,10 @@ def parse_answer(content: str) -> Answer:
 
     # Small models sometimes write "2" or "[2]" instead of 2.
     numbers = [int(n) for n in re.findall(r"\d+", " ".join(map(str, citations)))]
+    tool = data.get("tool") if data.get("tool") in ("search_more", "fetch_article") else None
+    arg = data.get("arg", "").strip() if isinstance(data.get("arg"), str) else ""
 
-    return Answer(text=data["answer"].strip(), citations=numbers)
+    return Answer(text=data["answer"].strip(), citations=numbers, tool=tool, arg=arg)
 
 
 def generate(question: str, hits: list[Hit], settings: Settings) -> Answer:
@@ -171,12 +188,34 @@ class RagResult:
         return [{"eli": eli, "art": art} for eli, art in unique]
 
 
+def _run_tool(tool: str, arg: str, settings: Settings, k: int | None = None) -> list[Hit]:
+    if not arg:
+        return []
+
+    if tool == "fetch_article" and "#" in arg:
+        eli, art = arg.split("#", 1)
+        return fetch_article_hits(eli, art.removeprefix("art"), settings)
+
+    if tool == "search_more":
+        return search_more(arg, settings, k=k)
+
+    return []
+
+
 def answer(question: str, settings: Settings, k: int | None = None) -> RagResult:
-    """Full RAG: retrieve top-k articles, then generate an answer citing them."""
+    """Full RAG with at most one optional model-selected tool call."""
     start = time.perf_counter()
     hits = retrieve(question, settings, k)
     retrieved = time.perf_counter()
     reply = generate(question, hits, settings)
+
+    if reply.tool and reply.arg:
+        extra = _run_tool(reply.tool, reply.arg, settings, k=k)
+        seen = {h.metadata.get("id") for h in hits}
+        new_hits = [h for h in extra if h.metadata.get("id") not in seen]
+        if new_hits:
+            hits = [*hits, *new_hits]
+            reply = generate(question, hits, settings)
 
     return RagResult(
         question=question,
