@@ -8,10 +8,29 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import re
 import sys
 
 from acts.config import get_settings
 from acts.generate import answer, cite
+
+
+def _renumber(text: str, cited: list[int]) -> tuple[str, list[int]]:
+    """Renumber valid `[n]` markers sequentially (1, 2, ...) in order of appearance."""
+    valid = set(cited)
+    seen: list[int] = []
+    for m in re.findall(r"\[(\d+)\]", text):
+        n = int(m)
+        if n in valid and n not in seen:
+            seen.append(n)
+    order = seen + [n for n in cited if n not in seen]
+    mapping = {old: new for new, old in enumerate(order, start=1)}
+    new_text = re.sub(
+        r"\[(\d+)\]",
+        lambda m: f"[{mapping[int(m[1])]}]" if int(m[1]) in mapping else m[0],
+        text,
+    )
+    return new_text, order
 
 
 def main() -> None:
@@ -30,13 +49,14 @@ def main() -> None:
     except RuntimeError as err:
         sys.exit(f"Error: {err}")
 
-    print(result.answer.text)
+    text, order = _renumber(result.answer.text, result.cited)
+    print(text)
 
-    if result.cited:
+    if order:
         print("\nŹródła:")
 
-        for n, hit in result.cited_hits():
-            print(f"  [{n}] {cite(hit.metadata)}")
+        for display_n, orig_n in enumerate(order, start=1):
+            print(f"  [{display_n}] {cite(result.hits[orig_n - 1].metadata)}")
 
     if args.context:
         print("\nRetrieved:")
