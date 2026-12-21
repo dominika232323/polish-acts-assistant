@@ -130,7 +130,9 @@ def _to_hits(points) -> list[Hit]:
 
     for point in points:
         payload = dict(point.payload or {})
-        hits.append(Hit(text=payload.pop("text", ""), score=getattr(point, "score", 0.0), metadata=payload))
+        hits.append(
+            Hit(text=payload.pop("text", ""), score=getattr(point, "score", 0.0), metadata=payload)
+        )
 
     return hits
 
@@ -148,9 +150,7 @@ def search(
         raise RuntimeError(f"Collection {collection!r} does not exist – run `make ingest` first.")
 
     query_filter = (
-        models.Filter(
-            must=[models.FieldCondition(key="eli", match=models.MatchValue(value=eli))]
-        )
+        models.Filter(must=[models.FieldCondition(key="eli", match=models.MatchValue(value=eli))])
         if eli
         else None
     )
@@ -203,6 +203,40 @@ def fetch_article(client: QdrantClient, collection: str, eli: str, art: str) -> 
     )
 
     return _to_hits(points)
+
+
+def list_acts(client: QdrantClient, collection: str) -> list[dict[str, str]]:
+    """Indexed acts: `{"eli", "title", "address"}`, sorted by ELI."""
+    if not client.collection_exists(collection):
+        return []
+
+    acts: dict[str, dict[str, str]] = {}
+    offset = None
+
+    while True:
+        points, offset = client.scroll(
+            collection_name=collection,
+            limit=1000,
+            offset=offset,
+            with_payload=["eli", "act_title", "address"],
+        )
+
+        for point in points:
+            payload = point.payload or {}
+            eli = payload.get("eli", "")
+            acts.setdefault(
+                eli,
+                {
+                    "eli": eli,
+                    "title": payload.get("act_title", ""),
+                    "address": payload.get("address", ""),
+                },
+            )
+
+        if offset is None:
+            break
+
+    return [acts[eli] for eli in sorted(acts)]
 
 
 def count(client: QdrantClient, collection: str) -> int:

@@ -446,3 +446,18 @@ def test_best_value_in_a_row():
     assert _best([0.7004, 0.7001], "f", 1) == set()  # equal as shown
     assert _best([1000, 2000], "n", 0) == set()  # context: not judged
     assert _best([None, 0.3], "f", 1) == set()
+
+
+def test_summarize_tool_step_and_tool_use():
+    base = {"time_s": 1.0, "grade": None}
+    records = [
+        base | {"tool_steps": [], "tool_used": None},
+        base | {"tool_steps": [{"tool": None}], "tool_used": False},
+        base | {"tool_steps": [{"tool": "search_more", "new": ["x"]}], "tool_used": True},
+        base | {"tool_steps": [], "tool_used": None},
+    ]
+
+    summary = summarize(records)
+
+    assert summary["tool_step"] == 0.5 and summary["tool_used"] == 0.5
+    assert summarize([base, base])["tool_step"] is None  # runs before E3 have no tool steps

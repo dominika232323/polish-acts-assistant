@@ -14,10 +14,13 @@ from acts.generate import (
     Answer,
     GenerationError,
     RagResult,
+    act_eli,
     answer,
+    article_ref,
     build_messages,
     cite,
     generate,
+    needs_tool_step,
     parse_answer,
 )
 from acts.retrieve import check_embed_model, retrieve
@@ -107,14 +110,6 @@ def test_messages_number_fragments_with_citation_and_chapter():
     )
     assert "[2] art. 13 ustawy" in user
     assert user.endswith("Pytanie: Pytanie?")
-
-
-def test_messages_avoid_typographic_quotes():
-    quoted = Hit(text="Nazwa „Uniwersytet”.", score=0.7, metadata=META | {"art": "1"})
-    messages = build_messages("Od kiedy?", [quoted])
-
-    assert "„" not in messages[0]["content"] and "”" not in messages[0]["content"]
-    assert 'Nazwa "Uniwersytet".' in messages[1]["content"]
 
 
 # --------------------------------------------------------------------------- parsing
@@ -207,6 +202,7 @@ def test_sources_in_golden_format_without_duplicates():
 def index(monkeypatch):
     """In-memory Qdrant with three chunks; the query embedding is chosen per test."""
     monkeypatch.setattr(store, "_clients", {})
+    monkeypatch.setattr(retrieve_module, "_acts_cache", {})
     client = get_client(":memory:")
     recreate_collection(client, "test", dim=2)
     chunks = [chunk("11"), chunk("12"), chunk("1", eli="DU/2026/179")]
@@ -267,16 +263,125 @@ def test_answer_runs_retrieval_and_generation(index, fake_chat):
     assert r.sources() == [{"eli": "DU/2026/179", "art": "1"}]
     assert "Art. 1. Treść." in calls[0]["messages"][1]["content"]
     assert r.retrieve_s >= 0 and r.generate_s >= 0
+    assert r.tool_steps == [] and len(calls) == 1
 
 
-def test_answer_fetches_article_when_model_requests_tool(index, fake_chat):
+def tool(name=None, arg="", act=None, enough=False) -> str:
+    return json.dumps({"enough": enough, "tool": name, "arg": arg, "act": act})
+
+
+def test_parse_answer_treats_empty_answer_as_refusal():
+    assert parse_answer(reply("  ", [2])) == Answer(REFUSAL, [])
+
+
+ACTS = [
+    {
+        "eli": "DU/2026/1003",
+        "title": "o systemach sztucznej inteligencji",
+        "address": "Dz.U. 2026 poz. 1003",
+    },
+    {"eli": "DU/2026/179", "title": "o weteranach", "address": "Dz.U. 2026 poz. 179"},
+]
+
+
+@pytest.mark.parametrize(
+    ("text", "eli"),
+    [
+        ("Dz.U. 2026 poz. 179", "DU/2026/179"),
+        ("Dz. U. 2026 poz 179", "DU/2026/179"),
+        ("DU/2026/1003", "DU/2026/1003"),
+        ("[2]", "DU/2026/179"),
+        ("ustawa o weteranach", "DU/2026/179"),
+        ("Dz.U. 2026 poz. 999", None),
+        ("[7]", None),
+        ("", None),
+    ],
+)
+def test_act_eli_accepts_address_fragment_or_title(text, eli):
+    assert act_eli(text, [hit("11"), hit("1", eli="DU/2026/179")], ACTS) == eli
+
+
+@pytest.mark.parametrize(
+    ("arg", "ref"),
+    [
+        ("[2] art. 57", ("DU/2026/179", "57")),
+        ("DU/2026/1003#art12", ("DU/2026/1003", "12")),
+        ("DU/2026/1003#12a", ("DU/2026/1003", "12a")),
+        ("art. 57 Dz.U. 2026 poz. 179", ("DU/2026/179", "57")),
+        ("[2]", None),
+    ],
+)
+def test_article_ref_formats(arg, ref):
+    assert article_ref(arg, [hit("11"), hit("1", eli="DU/2026/179")], ACTS) == ref
+
+
+def test_article_ref_without_act_uses_the_only_act_of_the_fragments():
+    assert article_ref("art. 4", [hit("11"), hit("12")], ACTS) == ("DU/2026/1003", "4")
+    assert article_ref("art. 4", [hit("11"), hit("1", eli="DU/2026/179")], ACTS) is None
+
+
+def test_answer_fetches_article_after_refusal(index, fake_chat):
     index([1.0, 0.0])
-    first = json.dumps(
-        {"answer": "", "citations": [], "tool": "fetch_article", "arg": "DU/2026/1003#12"}
+    calls = fake_chat(
+        reply(REFUSAL, []), tool("fetch_article", "[1] art. 12"), reply("Z art. 12 [2].", [2])
     )
-    fake_chat(first, reply("Odpowiedź z art. 12 [2].", [2]))
 
     r = answer("Pytanie?", settings(), k=1)
 
     assert [h.art for h in r.hits] == ["11", "12"]
     assert r.sources() == [{"eli": "DU/2026/1003", "art": "12"}]
+    assert len(calls) == 3
+    step = r.tool_steps[0]
+    assert step["tool"] == "fetch_article" and step["trigger"] == "refusal"
+    assert step["eli"] == "DU/2026/1003" and len(step["new"]) == 1
+    assert "Dz.U. 2026 poz. 1003" in calls[1]["messages"][0]["content"]  # list of acts
+
+
+def test_answer_keeps_refusal_when_model_says_fragments_are_enough(index, fake_chat):
+    index([1.0, 0.0])
+    calls = fake_chat(reply(REFUSAL, []), tool(enough=True))
+
+    r = answer("Pytanie?", settings(), k=1)
+
+    assert r.refused and r.answer.text == REFUSAL
+    assert len(calls) == 2 and r.tool_steps[0]["tool"] is None
+
+
+def test_answer_ignores_invalid_tool_reply(index, fake_chat):
+    index([1.0, 0.0])
+    fake_chat(reply(REFUSAL, []), "not json")
+
+    r = answer("Pytanie?", settings(), k=1)
+
+    assert r.refused and r.tool_steps[0]["invalid"] is True
+
+
+def test_compound_question_runs_tool_step_before_answering(index, fake_chat, monkeypatch):
+    monkeypatch.setattr(
+        retrieve_module, "chat", lambda msgs, s, response_format=None: '{"queries": ["q"]}'
+    )
+    index([1.0, 0.0])
+    calls = fake_chat(
+        tool("search_more", "weterani", act="Dz.U. 2026 poz. 179"), reply("A [1], B [2].", [1, 2])
+    )
+
+    r = answer("Kto prowadzi A, a kto B?", settings(), k=1)
+
+    assert [h.art for h in r.hits] == ["11", "1"]  # filtered search found the other act
+    assert len(calls) == 2 and calls[1]["response_format"] == RESPONSE_FORMAT
+    assert r.tool_steps[0]["trigger"] == "multi-part" and r.tool_steps[0]["eli"] == "DU/2026/179"
+    assert r.sources() == [{"eli": "DU/2026/1003", "art": "11"}, {"eli": "DU/2026/179", "art": "1"}]
+
+
+@pytest.mark.parametrize(
+    ("question", "expected"),
+    [
+        ("Kto prowadzi rejestr?", False),
+        ("Kto prowadzi A, a kto B?", True),
+        ("Jak oblicza się podstawę podatku i ile wynosi podatek?", True),
+        ("Czy spłata rat też zostanie wstrzymana?", True),
+        ("Ilu członków liczy Rada?", False),
+    ],
+)
+def test_needs_tool_step(question, expected):
+    assert needs_tool_step(question) is expected

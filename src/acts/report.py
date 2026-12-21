@@ -76,6 +76,18 @@ METRICS = [
         "n",
         "średnia łączna długość fragmentów przekazanych modelowi w jednym pytaniu",
     ),
+    (
+        "tool_step",
+        "Krok wyboru narzędzia",
+        "%",
+        "odsetek pytań, w których model decydował o narzędziu (pytanie złożone lub odmowa; E3)",
+    ),
+    (
+        "tool_used",
+        "Użycie narzędzia",
+        "%",
+        "odsetek kroków wyboru, w których narzędzie zwróciło nowe fragmenty (E3)",
+    ),
     ("time_mean", "Czas – średnia", "s", "średni czas odpowiedzi (wyszukiwanie + generacja)"),
     ("time_median", "Czas – mediana", "s", "mediana czasu odpowiedzi"),
 ]
@@ -88,7 +100,14 @@ TYPE_METRICS = [
     "time_mean",
 ]
 # Which value is better: +1 = higher, -1 = lower, 0 = neither (context is a budget, not quality).
-BETTER = {"false_refusal": -1, "time_mean": -1, "time_median": -1, "context_chars": 0}
+BETTER = {
+    "false_refusal": -1,
+    "time_mean": -1,
+    "time_median": -1,
+    "context_chars": 0,
+    "tool_step": 0,
+    "tool_used": 0,
+}
 # Error category: (short name used next to a grade, description used in the error table).
 CATEGORIES = {
     "r": ("błąd wyszukiwania", "wyszukiwanie – właściwego artykułu nie pobrano"),
