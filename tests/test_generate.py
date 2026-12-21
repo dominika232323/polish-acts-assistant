@@ -109,6 +109,14 @@ def test_messages_number_fragments_with_citation_and_chapter():
     assert user.endswith("Pytanie: Pytanie?")
 
 
+def test_messages_avoid_typographic_quotes():
+    quoted = Hit(text="Nazwa „Uniwersytet”.", score=0.7, metadata=META | {"art": "1"})
+    messages = build_messages("Od kiedy?", [quoted])
+
+    assert "„" not in messages[0]["content"] and "”" not in messages[0]["content"]
+    assert 'Nazwa "Uniwersytet".' in messages[1]["content"]
+
+
 # --------------------------------------------------------------------------- parsing
 
 
@@ -259,3 +267,16 @@ def test_answer_runs_retrieval_and_generation(index, fake_chat):
     assert r.sources() == [{"eli": "DU/2026/179", "art": "1"}]
     assert "Art. 1. Treść." in calls[0]["messages"][1]["content"]
     assert r.retrieve_s >= 0 and r.generate_s >= 0
+
+
+def test_answer_fetches_article_when_model_requests_tool(index, fake_chat):
+    index([1.0, 0.0])
+    first = json.dumps(
+        {"answer": "", "citations": [], "tool": "fetch_article", "arg": "DU/2026/1003#12"}
+    )
+    fake_chat(first, reply("Odpowiedź z art. 12 [2].", [2]))
+
+    r = answer("Pytanie?", settings(), k=1)
+
+    assert [h.art for h in r.hits] == ["11", "12"]
+    assert r.sources() == [{"eli": "DU/2026/1003", "art": "12"}]
