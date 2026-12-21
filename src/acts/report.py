@@ -76,6 +76,18 @@ METRICS = [
         "n",
         "średnia łączna długość fragmentów przekazanych modelowi w jednym pytaniu",
     ),
+    (
+        "tool_step",
+        "Krok wyboru narzędzia",
+        "%",
+        "odsetek pytań, w których model decydował o narzędziu (pytanie złożone lub odmowa; E3)",
+    ),
+    (
+        "tool_used",
+        "Użycie narzędzia",
+        "%",
+        "odsetek kroków wyboru, w których narzędzie zwróciło nowe fragmenty (E3)",
+    ),
     ("time_mean", "Czas – średnia", "s", "średni czas odpowiedzi (wyszukiwanie + generacja)"),
     ("time_median", "Czas – mediana", "s", "mediana czasu odpowiedzi"),
 ]
@@ -88,7 +100,14 @@ TYPE_METRICS = [
     "time_mean",
 ]
 # Which value is better: +1 = higher, -1 = lower, 0 = neither (context is a budget, not quality).
-BETTER = {"false_refusal": -1, "time_mean": -1, "time_median": -1, "context_chars": 0}
+BETTER = {
+    "false_refusal": -1,
+    "time_mean": -1,
+    "time_median": -1,
+    "context_chars": 0,
+    "tool_step": 0,
+    "tool_used": 0,
+}
 # Error category: (short name used next to a grade, description used in the error table).
 CATEGORIES = {
     "r": ("błąd wyszukiwania", "wyszukiwanie – właściwego artykułu nie pobrano"),
@@ -214,9 +233,12 @@ def _metrics_table(
         if keys and key not in keys:
             continue
 
-        base = summaries[0][key]
+        # Each run is compared with the previous one (stage 1 → stage 2 → stage 3).
         cells = [fmt(summaries[0][key], kind)]
-        cells += [fmt(s[key], kind) + fmt_delta(s[key], base, kind) for s in summaries[1:]]
+        cells += [
+            fmt(s[key], kind) + fmt_delta(s[key], prev[key], kind)
+            for prev, s in zip(summaries, summaries[1:], strict=False)
+        ]
         best = _best([s[key] for s in summaries], kind, BETTER.get(key, 1))
 
         if key == "accuracy":
@@ -354,7 +376,10 @@ def _overview(run: dict) -> list[str]:
 
 
 def render(runs: list[dict]) -> str:
-    """Markdown report: runs, metrics (overall and per type), errors, changed questions."""
+    """Markdown report: runs, metrics (overall and per type), errors, changed questions.
+
+    With several runs, each one is compared with the previous one (deltas, changed questions).
+    """
     names = [f"**{run['name']}**" for run in runs]
     summaries = [summarize(run["records"]) for run in runs]
     md = ["# Raport ewaluacji – Polish Acts Assistant", ""]
@@ -364,7 +389,12 @@ def render(runs: list[dict]) -> str:
     md += ["## 2. Wyniki zbiorcze", ""]
 
     if len(runs) > 1:
-        md += [f"W nawiasach: różnica względem **{runs[0]['name']}**.", ""]
+        previous = (
+            f"**{runs[0]['name']}**"
+            if len(runs) == 2
+            else "poprzedniego przebiegu (kolumna na lewo)"
+        )
+        md += [f"W nawiasach: różnica względem {previous}.", ""]
 
     md += [*_metrics_table(summaries, names), ""]
 
@@ -415,9 +445,9 @@ def render(runs: list[dict]) -> str:
     if len(runs) > 1:
         md += ["## 6. Zmienione pytania", ""]
 
-        for run in runs[1:]:
-            pairs = changed(runs[0], run)
-            md += [f"### {runs[0]['name']} → {run['name']} ({len(pairs)} pytań)", ""]
+        for base, run in zip(runs, runs[1:], strict=False):
+            pairs = changed(base, run)
+            md += [f"### {base['name']} → {run['name']} ({len(pairs)} pytań)", ""]
 
             for before, after in pairs:
                 md += [
@@ -429,7 +459,7 @@ def render(runs: list[dict]) -> str:
                     f"{fmt(after.get('retrieval_recall'), '%')}, "
                     f"**ocena:** {_grade(before)} → {_grade(after)}",
                     "",
-                    f"**{runs[0]['name']}:**",
+                    f"**{base['name']}:**",
                     "",
                     _quote(before["answer"]),
                     "",

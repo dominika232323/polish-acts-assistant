@@ -422,6 +422,22 @@ def test_report_compares_runs_and_lists_changed_questions():
     assert "Uwaga" not in md
 
 
+def test_report_of_three_runs_compares_each_with_the_previous():
+    runs = [
+        make_run(name, [record("a", grade=g)], date=f"2026-12-0{n}T10:00:00")
+        for n, (name, g) in enumerate([("s1", 1), ("s2", 0), ("s3", 1)], start=1)
+    ]
+    md = render(runs)
+
+    assert "różnica względem poprzedniego przebiegu" in md
+    assert "| 100.0% (1/1) | 0.0% (-100.0 p.p.) (1/1) | 100.0% (+100.0 p.p.) (1/1) |" in md.replace(
+        "**", ""
+    ).replace(" ✓", "")
+    assert "### s1 → s2 (1 pytań)" in md and "### s2 → s3 (1 pytań)" in md
+    assert "### s1 → s3" not in md
+    assert "## 9. Odpowiedzi – s3" in md
+
+
 def test_report_warns_about_different_test_sets():
     v0 = make_run("v0", [record("a")])
 
@@ -446,3 +462,18 @@ def test_best_value_in_a_row():
     assert _best([0.7004, 0.7001], "f", 1) == set()  # equal as shown
     assert _best([1000, 2000], "n", 0) == set()  # context: not judged
     assert _best([None, 0.3], "f", 1) == set()
+
+
+def test_summarize_tool_step_and_tool_use():
+    base = {"time_s": 1.0, "grade": None}
+    records = [
+        base | {"tool_steps": [], "tool_used": None},
+        base | {"tool_steps": [{"tool": None}], "tool_used": False},
+        base | {"tool_steps": [{"tool": "search_more", "new": ["x"]}], "tool_used": True},
+        base | {"tool_steps": [], "tool_used": None},
+    ]
+
+    summary = summarize(records)
+
+    assert summary["tool_step"] == 0.5 and summary["tool_used"] == 0.5
+    assert summarize([base, base])["tool_step"] is None  # runs before E3 have no tool steps

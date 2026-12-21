@@ -7,7 +7,7 @@ import json
 from acts.config import Settings
 from acts.embeddings import embed_query
 from acts.llm import chat
-from acts.store import Hit, fetch_article, get_client, search
+from acts.store import Hit, fetch_article, get_client, list_acts, search
 
 _MULTI_MARKERS = (", a ", " oraz ", " i czy ", "czym różni", " od regulacji")
 _DECOMPOSE_SCHEMA = {
@@ -23,9 +23,14 @@ _DECOMPOSE_SCHEMA = {
 }
 
 
+def is_compound(question: str) -> bool:
+    """Heuristic: several question marks or a marker of a multi-part question."""
+    return question.count("?") >= 2 or any(m in question.lower() for m in _MULTI_MARKERS)
+
+
 def decompose_query(question: str, settings: Settings) -> list[str]:
     """Split compound legal questions into 1-3 standalone search queries via LLM."""
-    if question.count("?") < 2 and not any(m in question.lower() for m in _MULTI_MARKERS):
+    if not is_compound(question):
         return [question]
 
     prompt = (
@@ -82,6 +87,19 @@ def fetch_article_hits(eli: str, art: str, settings: Settings) -> list[Hit]:
     client = get_client(settings.qdrant_url)
 
     return fetch_article(client, settings.collection, eli.strip(), art.strip())
+
+
+def indexed_acts(settings: Settings) -> list[dict[str, str]]:
+    """Acts in the collection (cached per collection: the index does not change during a run)."""
+    key = (settings.qdrant_url, settings.collection)
+
+    if key not in _acts_cache:
+        _acts_cache[key] = list_acts(get_client(settings.qdrant_url), settings.collection)
+
+    return _acts_cache[key]
+
+
+_acts_cache: dict[tuple[str, str], list[dict[str, str]]] = {}
 
 
 def check_embed_model(hits: list[Hit], settings: Settings) -> None:

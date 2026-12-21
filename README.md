@@ -15,6 +15,9 @@ standalone acts from the 2026 Journal of Laws (Dziennik Ustaw), downloaded from 
                                              ▼                        │
                         Qdrant (vectors + citation metadata) ◄────────┘
                                                                       ▼ top-k articles
+                                                   tool step (multi-part question or refusal):
+                                                   model picks fetch_article / search_more
+                                                                      ▼
                     answer + "art. 12 ustawy o … (Dz.U. 2026 poz. 1003)" ◄── LLM (JSON schema)
 ```
 
@@ -99,7 +102,7 @@ Dzień Inwalidy Wojennego obchodzimy 12 kwietnia [1].
 | `make parse` | save the parsed text of the acts into `data/parsed/` (for checking the parser and reading the acts) |
 | `make ingest` | parse → chunk → embed → Qdrant; rebuilds the collection |
 | `make ask Q="…"` | answer a question with cited articles; `ARGS="-k 8 --context"` = 8 fragments, list all retrieved ones with scores |
-| `make eval NAME=stage_2` | run the system on `eval/golden.jsonl` and save the run to `eval/results/`; `ARGS="--limit 5"` = first 5 questions |
+| `make eval NAME=stage_3` | run the system on `eval/golden.jsonl` and save the run to `eval/results/`; `ARGS="--limit 5"` = first 5 questions |
 | `make eval-grade` | grade the answers of the latest run manually (`RUN=eval/results/….json` for another one) |
 | `make eval-report` | write `eval/report.md` for the latest run; `RUNS="a.json b.json"` compares runs with the first one |
 | `make test` | unit tests (no network, no models needed) |
@@ -229,6 +232,25 @@ only):
 
 It refuses to search an index built with a different embedding model than `EMBED_MODEL`.
 
+### Tool step
+
+Since E3 the model can ask for more fragments with one of two tools before the final answer
+(`src/acts/generate.py`):
+
+| tool | what it does | argument |
+|---|---|---|
+| `fetch_article` | fetches a whole article by its number, e.g. when a fragment refers to "art. 57" that is not among the fragments | fragment and article, e.g. `"[2] art. 57"` (also `Dz.U. 2026 poz. 465 art. 57`) |
+| `search_more` | a new hybrid search for the part of the question the fragments do not cover, optionally only in one act | a short query and optionally the act (`Dz.U. 2026 poz. 465`) |
+
+- The step runs only when it can help: **before answering a multi-part question** (the
+  decomposition markers or phrases like "… i kto …", "… i ile …", "też") and **after a
+  refusal**. Other questions are answered exactly as in E2, without an extra LLM call.
+- The model gets the fragments, the question and the list of the 20 acts, and returns JSON
+  `{"enough", "tool", "arg", "act"}`. When the tool returns new fragments, they are added to the
+  context and the answer is generated (again) from all of them.
+- At most one tool call per question; an invalid tool reply or a tool that finds nothing never
+  fails the answer – the system just answers from the fragments it has.
+
 ### Answering
 
 `src/acts/generate.py` gives the model numbered fragments, each with its citation and chapter
@@ -246,7 +268,7 @@ and asks it to answer only from them, in Polish (the prompt is in Polish too).
 
 For evaluation, `acts.generate.answer(question, settings)` returns a `RagResult`: the answer
 text, `sources()` in the test set format (`[{"eli", "art"}]`), `refused`, all retrieved chunks
-(`hits`) and timings.
+(`hits`), timings and `tool_steps` (the model's decision, the argument and the new fragments).
 
 ### Smoke test
 
@@ -258,14 +280,14 @@ Dz.U. 2026 poz. 179.
 
 ## Evaluation
 
-**The full evaluation report is in [`eval/report.md`](eval/report.md)** (in Polish): stage 1
-vs stage 2 on the 157-question set. The E1 baseline report and its results are kept in
-`eval/e1/`.
+**The full evaluation report is in [`eval/report.md`](eval/report.md)** (in Polish): stages 1,
+2 and 3 side by side on the 157-question set. The E1 baseline report and its results are kept
+in `eval/e1/`.
 
 ```bash
-make eval NAME=stage_2                 # run → eval/results/<date>_stage_2.json
+make eval NAME=stage_3                 # run → eval/results/<date>_stage_3.json
 make eval-grade                        # grade the answers of the latest run
-make eval-report RUNS="eval/results/2026-12-06_0145_stage_1.json eval/results/2026-12-06_2259_stage_2.json"
+make eval-report RUNS="eval/results/2026-12-06_0145_stage_1.json eval/results/2026-12-06_2259_stage_2.json eval/results/2026-12-21_0150_stage_3.json"
 ```
 
 ### E2: stage 1 vs stage 2
@@ -280,7 +302,7 @@ Both runs: the same 157 questions, `qwen3.5:4b` at temperature 0, `qwen3-embeddi
 
 | metric | stage 1 | stage 2 |
 |---|---|---|
-| accuracy (manual grade) | **73.3%** | 70.7% |
+| accuracy (manual grade) | **73.2%** | 70.7% |
 | – easy / multi / oos | **82.2%** / **38.5%** / 100% | 80.2% / 33.3% / 100% |
 | retrieval recall@5 | 76.7% | **77.1%** |
 | – easy / multi | **85.2%** / 54.9% | 83.2% / **61.3%** |
@@ -296,6 +318,43 @@ Both runs: the same 157 questions, `qwen3.5:4b` at temperature 0, `qwen3-embeddi
   effects are not separated.
 - The time difference comes mostly from different conditions of the two runs (machine load),
   not from the change – decomposition adds an LLM call.
+
+### E3: stage 2 vs stage 3
+
+| run | answering | file |
+|---|---|---|
+| `stage_2` | top-k fragments → answer (E2 system) | `eval/results/2026-12-06_2259_stage_2.json` |
+| `stage_3` | top-k fragments → **model-chosen tool** (`fetch_article` / `search_more`) → answer | `eval/results/2026-12-21_0150_stage_3.json` |
+
+The tool step is the only change: the same 157 questions, models, temperature 0, `TOP_K=5`,
+retrieval and answer prompt as in stage 2.
+
+| metric | stage 2 | stage 3 |
+|---|---|---|
+| accuracy (manual grade) | 70.7% | **72.6%** |
+| – easy / multi / oos | 80.2% / 33.3% / 100% | **81.2%** / **38.5%** / 100% |
+| retrieval recall@5 | 77.1% | **78.9%** |
+| – easy / multi | 83.2% / 61.3% | **84.2%** / **65.2%** |
+| MRR | 0.688 | 0.689 |
+| false refusals | 7.9% | **6.4%** |
+| errors: retrieval / generation / false refusal | 27 / 9 / 10 | **25** / 9 / **9** |
+| tool step (share of questions) | – | 48.4% (54 multi-part, 22 after a refusal) |
+| tool returned new fragments (share of steps) | – | 39.5% |
+| context per question | 3,254 chars | 3,531 chars |
+| mean / median time per question | **2.97 / 2.47 s** | 4.16 / 3.71 s |
+
+- A small gain: 4 questions fixed (`easy-25`, `multi-1act-04`, `multi-1act-19`,
+  `multi-src-08`), 1 broken (`multi-src-01`); 145 of 157 answers are identical to earlier runs.
+- `search_more` works better than `fetch_article`: it returned new fragments in 24 of 30
+  calls and fixed most of the questions, mainly thanks to the act filter. `fetch_article` did so
+  in only 6 of 19 – the model often asks for an article number that does not exist or is already
+  in the context.
+- In 27 tool steps the model decided the fragments were enough, and new fragments often did not
+  change the answer: retrieval errors still dominate (25 of 43 wrong answers).
+- Out-of-scope questions are still all refused: searching again after a refusal did not lead to
+  invented answers.
+- The cost: about 40% more time per question (one or two extra LLM calls in half of the
+  questions) and about 9% more context.
 
 **A run** calls the system directly (`acts.generate.answer`) on every question of the golden
 set and saves one JSON file with everything needed to reproduce and compare it: all settings,
@@ -322,8 +381,8 @@ earlier runs where the answer to the same question is identical, so only changed
 grading.
 
 **The report** shows the runs and their settings, the metrics overall and per question type,
-error categories, and – when comparing – the difference to the first run and the questions
-whose grade, recall, citations or refusal changed. It warns when runs used a different version
+error categories, and – when comparing – the difference to the previous run and the questions
+whose grade, recall, citations or refusal changed between consecutive runs. It warns when runs used a different version
 of the test set or different questions.
 
 ## Project structure
@@ -337,10 +396,10 @@ src/acts/
   fetch.py         downloading acts from the Sejm ELI API
   parse.py         PDF of an act → paragraphs of clean text
   chunking.py      paragraphs → chunks: one article per chunk, long ones split
-  store.py         Qdrant: collection, dense + sparse vectors, hybrid search
+  store.py         Qdrant: collection, dense + sparse vectors, hybrid search, article lookup
   ingest.py        parse → chunk → embed → Qdrant
   retrieve.py      question → sub-queries → top-k chunks
-  generate.py      prompt, JSON answer, citations built from metadata
+  generate.py      prompt, JSON answer, tool step, citations built from metadata
   evaluate.py      evaluation runs: metrics, saving, copying grades
   report.py        evaluation report (Markdown, in Polish)
 scripts/
@@ -355,7 +414,7 @@ data/raw/          downloaded acts (PDFs not committed) + acts.json
 data/parsed/       parsed text of the acts (not committed)
 eval/golden.jsonl  test set (157 questions)
 eval/results/      evaluation runs (one JSON file per run)
-eval/report.md     evaluation report (stage 1 vs stage 2)
+eval/report.md     evaluation report (stages 1–3)
 eval/e1/           E1 baseline report and results
 tests/             unit tests (no network, no models)
 .env.example       settings template (copy to .env)

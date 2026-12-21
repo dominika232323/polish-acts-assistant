@@ -225,6 +225,11 @@ def evaluate_item(item: dict, settings: Settings, answer_fn: Callable = answer) 
                 {"id": hit.metadata.get("id"), "score": round(hit.score, 4)} for hit in result.hits
             ],
             "context_chars": sum(len(hit.text) for hit in result.hits),
+            "tool_steps": result.tool_steps,
+            # A tool was called and returned new fragments (E3); None = no tool step at all.
+            "tool_used": any(step.get("new") for step in result.tool_steps)
+            if result.tool_steps
+            else None,
             "time_s": round(result.retrieve_s + result.generate_s, 2),
             "grade": None,
         }
@@ -311,6 +316,10 @@ def summarize(records: list[dict]) -> dict:
                 "context_chars",
             )
         },
+        "tool_step": _mean([bool(r.get("tool_steps")) for r in records])
+        if any("tool_steps" in r for r in records)
+        else None,
+        **{key: _mean([r.get(key) for r in records]) for key in ("tool_used",)},
         "time_mean": round(statistics.fmean(times), 2) if times else None,
         "time_median": round(statistics.median(times), 2) if times else None,
     }

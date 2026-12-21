@@ -1,4 +1,4 @@
-"""Generation: retrieved articles → answer with citations.
+"""Generation: retrieved articles → answer with citations (+ one optional tool step, E3).
 
 The model gets numbered fragments [1], [2], … and returns JSON `{"answer", "citations"}`:
 the answer text with [n] markers and the numbers of the fragments it used. The citation
@@ -14,11 +14,11 @@ from __future__ import annotations
 import json
 import re
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from acts.config import Settings
 from acts.llm import chat
-from acts.retrieve import fetch_article_hits, retrieve, search_more
+from acts.retrieve import fetch_article_hits, indexed_acts, is_compound, retrieve, search_more
 from acts.store import Hit
 
 REFUSAL = "Wybrane ustawy z 2026 r. nie zawierają odpowiedzi na to pytanie."
@@ -26,17 +26,12 @@ REFUSAL = "Wybrane ustawy z 2026 r. nie zawierają odpowiedzi na to pytanie."
 SYSTEM_PROMPT = f"""Odpowiadasz na pytania o polskie ustawy WYŁĄCZNIE na podstawie podanych \
 fragmentów ustaw.
 Zasady:
-- Odpowiadaj naturalną, poprawną gramatycznie polszczyzną
+- Odpowiadaj po polsku, zwięźle i konkretnie; terminy, kwoty i warunki podawaj dokładnie tak, \
+jak w przepisach.
 - Odpowiadaj tylko na zadane pytanie; pomiń fragmenty, które go nie dotyczą.
-- Jeśli pytanie składa się z kilku części, odpowiedz na każdą z nich osobnym zdaniem.
-- Nie używaj cudzysłowów typograficznych; jeśli musisz coś wyodrębnić, użyj zwykłych cudzysłowów "".
-- Po każdym zdaniu wstaw numer fragmentu, na którym się opiera, np. "... w ciągu 30 dni [2]."
+- Po każdym zdaniu wstaw numer fragmentu, na którym się opiera, np. „… w ciągu 30 dni [2].”
 - W polu citations podaj numery wszystkich fragmentów użytych w odpowiedzi.
-- Jeśli brakuje potrzebnego przepisu lub fragment odsyła do innego artykułu z tej samej ustawy, \
-możesz jednorazowo poprosić o narzędzie: tool="search_more" z krótkim zapytaniem w arg, \
-albo tool="fetch_article" z identyfikatorem "ELI#art" w arg (np. "DU/2026/465#57"). \
-W pozostałych przypadkach zostaw tool=null.
-- Jeśli fragmenty nie zawierają odpowiedzi na pytanie, napisz dokładnie: "{REFUSAL}" \
+- Jeśli fragmenty nie zawierają odpowiedzi na pytanie, napisz dokładnie: „{REFUSAL}” \
 i zostaw pustą listę citations. Nie korzystaj z wiedzy spoza fragmentów i nie zgaduj.
 """
 
@@ -44,17 +39,10 @@ i zostaw pustą listę citations. Nie korzystaj z wiedzy spoza fragmentów i nie
 ANSWER_SCHEMA = {
     "type": "object",
     "properties": {
-        "basis": {"type": "string"},
-        "verdict": {
-            "type": ["string", "null"],
-            "enum": ["yes", "no", "conditional", "insufficient_data", None]
-        }, 
         "answer": {"type": "string"},
         "citations": {"type": "array", "items": {"type": "integer"}},
-        "tool": {"type": ["string", "null"], "enum": ["search_more", "fetch_article", None]},
-        "arg": {"type": "string"},
     },
-    "required": ["basis", "answer", "citations"],
+    "required": ["answer", "citations"],
 }
 RESPONSE_FORMAT = {
     "type": "json_schema",
@@ -72,8 +60,6 @@ class GenerationError(RuntimeError):
 class Answer:
     text: str
     citations: list[int]
-    tool: str | None = None
-    arg: str = ""
 
 
 def cite(metadata: dict) -> str:
@@ -102,8 +88,7 @@ def format_context(hits: list[Hit]) -> str:
         if chapter := hit.metadata.get("chapter"):
             header += f", {chapter}"
 
-        text = hit.text.replace("„", '"').replace("”", '"')
-        fragments.append(f"{header}\n{text}")
+        fragments.append(f"{header}\n{hit.text}")
 
     return "\n\n".join(fragments)
 
@@ -128,10 +113,13 @@ def parse_answer(content: str) -> Answer:
 
     # Small models sometimes write "2" or "[2]" instead of 2.
     numbers = [int(n) for n in re.findall(r"\d+", " ".join(map(str, citations)))]
-    tool = data.get("tool") if data.get("tool") in ("search_more", "fetch_article") else None
-    arg = data.get("arg", "").strip() if isinstance(data.get("arg"), str) else ""
+    text = data["answer"].strip()
 
-    return Answer(text=data["answer"].strip(), citations=numbers, tool=tool, arg=arg)
+    # An empty answer is a refusal, not an answer without text.
+    if not text:
+        return Answer(text=REFUSAL, citations=[])
+
+    return Answer(text=text, citations=numbers)
 
 
 def generate(question: str, hits: list[Hit], settings: Settings) -> Answer:
@@ -166,13 +154,13 @@ class RagResult:
     hits: list[Hit]
     retrieve_s: float
     generate_s: float
+    # Tool step (E3): the model's decision and what the tool returned; empty = no tool step.
+    tool_steps: list[dict] = field(default_factory=list)
 
     @property
     def cited(self) -> list[int]:
         """Valid fragment numbers cited by the model: [n] markers in the text ∪ `citations`."""
-        numbers = [int(n) for n in _MARKER.findall(self.answer.text)] + self.answer.citations
-
-        return sorted({n for n in numbers if 1 <= n <= len(self.hits)})
+        return cited_numbers(self.answer, len(self.hits))
 
     @property
     def refused(self) -> bool:
@@ -188,33 +176,178 @@ class RagResult:
         return [{"eli": eli, "art": art} for eli, art in unique]
 
 
-def _run_tool(tool: str, arg: str, settings: Settings, k: int | None = None) -> list[Hit]:
-    if not arg:
-        return []
+def cited_numbers(reply: Answer, n_hits: int) -> list[int]:
+    """Valid fragment numbers of an answer: [n] markers in the text ∪ `citations`."""
+    numbers = [int(n) for n in _MARKER.findall(reply.text)] + reply.citations
 
-    if tool == "fetch_article" and "#" in arg:
-        eli, art = arg.split("#", 1)
-        return fetch_article_hits(eli, art.removeprefix("art"), settings)
+    return sorted({n for n in numbers if 1 <= n <= n_hits})
 
-    if tool == "search_more":
-        return search_more(arg, settings, k=k)
 
-    return []
+# --------------------------------------------------------------------------- tool step (E3)
+
+TOOL_PROMPT = """Dostajesz pytanie o polskie ustawy i ponumerowane fragmenty ustaw. Oceń, czy \
+fragmenty wystarczą, żeby odpowiedzieć na WSZYSTKIE części pytania.
+- Jeśli wystarczą: enough=true, tool=null.
+- Jeśli nie: enough=false i wybierz jedno narzędzie:
+  - "fetch_article" – pobiera cały artykuł, gdy fragment odsyła do artykułu, którego nie ma \
+wśród fragmentów. W arg podaj numer fragmentu z odesłaniem i numer artykułu, np. "[2] art. 57".
+  - "search_more" – nowe wyszukiwanie dla części pytania, której fragmenty nie obejmują. W arg \
+podaj krótkie zapytanie, a w act adres ustawy z listy poniżej (np. "Dz.U. 2026 poz. 465"), jeśli \
+wiesz, której ustawy dotyczy ta część; inaczej act=null.
+Ustawy w bazie:
+{acts}"""
+
+TOOL_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "enough": {"type": "boolean"},
+        "tool": {"type": ["string", "null"], "enum": ["fetch_article", "search_more", None]},
+        "arg": {"type": "string"},
+        "act": {"type": ["string", "null"]},
+    },
+    "required": ["enough", "tool", "arg"],
+}
+TOOL_FORMAT = {"type": "json_schema", "json_schema": {"name": "ToolChoice", "schema": TOOL_SCHEMA}}
+
+# "Dz.U. 2026 poz. 465", "Dz. U. 2026 poz 465", "DU/2026/465"
+_ADDRESS = re.compile(r"(?:Dz\.?\s*U\.?|DU)\s*/?\s*(\d{4})\s*(?:poz\.?|/)\s*(\d+)", re.IGNORECASE)
+# "art. 57", "art 57a", "#57", "#art57"
+_ARTICLE = re.compile(r"(?:\bart\.?\s*|#\s*(?:art)?)(\d+[a-z]*)", re.IGNORECASE)
+
+
+# Multi-part questions joined with "i" ("… i kto …", "… i ile …") or "też"; broader than
+# the decomposition markers, which stay as in E2 so that retrieval does not change.
+_MULTI_PART = re.compile(
+    r"\bi\s+(?:z|od|do|kto|kiedy|ile|jak|jaki|jaka|jakie|czy|co|gdzie|na|w)\b"
+    r"|\b(?:też|także|również)\b",
+    re.IGNORECASE,
+)
+
+
+def needs_tool_step(question: str) -> bool:
+    """Questions that get the tool step before answering: compound or multi-part ones."""
+    return is_compound(question) or bool(_MULTI_PART.search(question))
+
+
+def act_eli(text: str, hits: list[Hit], acts: list[dict[str, str]]) -> str | None:
+    """ELI of the act named in `text`: an address, a fragment number "[n]" or an act title."""
+    known = {act["eli"] for act in acts}
+
+    if m := _ADDRESS.search(text):
+        eli = f"DU/{m[1]}/{m[2]}"
+
+        return eli if eli in known or not known else None
+
+    if m := _MARKER.search(text):
+        n = int(m[1])
+
+        return hits[n - 1].eli if 1 <= n <= len(hits) else None
+
+    lowered = text.lower().strip()
+
+    for act in acts:
+        if (
+            lowered
+            and act["title"]
+            and (act["title"].lower() in lowered or lowered in act["title"].lower())
+        ):
+            return act["eli"]
+
+    return None
+
+
+def article_ref(arg: str, hits: list[Hit], acts: list[dict[str, str]]) -> tuple[str, str] | None:
+    """(ELI, article) from a `fetch_article` argument; without an act, the act of the
+    fragments if they all come from one."""
+    m = _ARTICLE.search(arg)
+
+    if not m:
+        return None
+
+    eli = act_eli(arg, hits, acts)
+
+    if eli is None and len({hit.eli for hit in hits}) == 1:
+        eli = hits[0].eli
+
+    return (eli, m[1].lower()) if eli else None
+
+
+def choose_tool(question: str, hits: list[Hit], settings: Settings) -> dict:
+    """The model's decision: `{"tool", "arg", "act"}`; tool None = the fragments are enough
+    (or the reply was invalid – the step is optional, so it never fails the answer)."""
+    acts = "\n".join(f"- {a['address']}: ustawa {a['title']}" for a in indexed_acts(settings))
+    messages = [
+        {"role": "system", "content": TOOL_PROMPT.format(acts=acts)},
+        {"role": "user", "content": f"Fragmenty:\n\n{format_context(hits)}\n\nPytanie: {question}"},
+    ]
+    content = chat(messages, settings, response_format=TOOL_FORMAT)
+
+    try:
+        data = json.loads(content)
+    except ValueError:
+        return {"tool": None, "arg": "", "act": None, "invalid": True}
+
+    tool = data.get("tool") if isinstance(data, dict) else None
+
+    if tool not in ("fetch_article", "search_more") or data.get("enough") is True:
+        return {"tool": None, "arg": "", "act": None}
+
+    arg = data.get("arg") if isinstance(data.get("arg"), str) else ""
+    act = data.get("act") if isinstance(data.get("act"), str) else None
+
+    return {"tool": tool, "arg": arg.strip(), "act": act}
+
+
+def run_tool(
+    call: dict, hits: list[Hit], settings: Settings, k: int | None = None
+) -> tuple[list[Hit], str | None]:
+    """Hits returned by the chosen tool and the ELI it used (None = whole collection)."""
+    acts = indexed_acts(settings)
+
+    if call["tool"] == "fetch_article":
+        ref = article_ref(call["arg"], hits, acts)
+
+        return (fetch_article_hits(*ref, settings), ref[0]) if ref else ([], None)
+
+    if call["tool"] == "search_more" and call["arg"]:
+        eli = act_eli(call["act"] or "", hits, acts)
+
+        return search_more(call["arg"], settings, k=k, eli=eli), eli
+
+    return [], None
 
 
 def answer(question: str, settings: Settings, k: int | None = None) -> RagResult:
-    """Full RAG with at most one optional model-selected tool call."""
+    """Full RAG with one optional, model-chosen tool call (E3).
+
+    The tool step runs only when it can help: for a multi-part question (before answering) or
+    after a refusal. Other questions are answered exactly as in E2.
+    """
     start = time.perf_counter()
     hits = retrieve(question, settings, k)
     retrieved = time.perf_counter()
-    reply = generate(question, hits, settings)
+    reply = None if needs_tool_step(question) else generate(question, hits, settings)
+    steps = []
 
-    if reply.tool and reply.arg:
-        extra = _run_tool(reply.tool, reply.arg, settings, k=k)
-        seen = {h.metadata.get("id") for h in hits}
-        new_hits = [h for h in extra if h.metadata.get("id") not in seen]
-        if new_hits:
-            hits = [*hits, *new_hits]
+    if reply is None or not cited_numbers(reply, len(hits)):
+        step_start = time.perf_counter()
+        call = choose_tool(question, hits, settings)
+        new_hits: list[Hit] = []
+
+        if call["tool"]:
+            extra, eli = run_tool(call, hits, settings, k)
+            seen = {hit.metadata.get("id") for hit in hits}
+            new_hits = [hit for hit in extra if hit.metadata.get("id") not in seen]
+            call |= {"eli": eli, "new": [hit.metadata.get("id") for hit in new_hits]}
+
+        steps.append(
+            call
+            | {"trigger": "multi-part" if reply is None else "refusal"}
+            | {"s": round(time.perf_counter() - step_start, 2)}
+        )
+        hits = [*hits, *new_hits]
+
+        if reply is None or new_hits:
             reply = generate(question, hits, settings)
 
     return RagResult(
@@ -223,4 +356,5 @@ def answer(question: str, settings: Settings, k: int | None = None) -> RagResult
         hits=hits,
         retrieve_s=round(retrieved - start, 2),
         generate_s=round(time.perf_counter() - retrieved, 2),
+        tool_steps=steps,
     )
